@@ -1,29 +1,66 @@
-r# Guia do Aluno CEUMA | Grupo M16
+# Guia do Aluno CEUMA V2.0 | Grupo M16
 
-## Contexto para quem está começando neste repositório
+## Contexto e limites
 
-A pasta PROTOTIPO contém o trabalho acadêmico do M16 no Desafio 1 do Ciclo 2 do CEUMA. Lucas desenvolve no VS Code e alinha o conteúdo com o grupo. Escreva em português do Brasil e explique decisões de código em passos que um estudante de Engenharia da Computação possa reproduzir na apresentação.
+Aplicação pública de orientação acadêmica do Grupo M16, construída incrementalmente em React 19, JavaScript, Vite e CSS. Não é canal oficial do CEUMA e não substitui funcionários. Redução de filas e autonomia são hipóteses a avaliar, não resultados medidos.
 
-O desafio institucional envolve a Central de Atendimento. A equipe escolheu a experiência do aluno, especialmente do calouro. O diagnóstico inicial reuniu relatos de estudantes que desconhecem o AVA ou têm dificuldade para entender procedimentos e prazos. A equipe já preparou síntese, mapa de empatia, conclusão preliminar e fluxograma. Comparou guia passo a passo, assistente com perguntas guiadas e oficina de acolhimento. A proposta escolhida é um guia de consulta pública. A eventual redução de filas e o ganho de autonomia serão avaliados em testes. Evite apresentá-los como resultados medidos.
+Trabalhe exclusivamente em PROTOTIPO. Preserve alterações locais e os recursos existentes. Não faça push, publicação externa ou alterações destrutivas sem autorização. A pasta local pode não conter metadados Git válidos; não importe mudanças do repositório automaticamente.
 
-O estudante pode descobrir o guia em um painel físico, mesmo antes de conhecer o AVA. Cartazes podem indicar a localização do painel. A praça de alimentação é uma sugestão da equipe, ainda sujeita a confirmação. Para demonstrar o projeto basta um notebook simulando a tela. O aluno pode continuar a consulta no celular. A aplicação funciona de forma independente do site e do AVA do CEUMA. A eventual instalação de equipamento pela faculdade é uma etapa posterior.
+O briefing V2.0 de 30/11/2026 substitui o escopo anterior. As três abas são, nesta ordem: AVA (Ambiente Virtual de Aprendizagem), FIES e ProUni, O que tem no campus?. A rota antiga #mapa redireciona para #campus/mapa. Preserve Voltar/Avançar, retorno ao início e tratamento de endereços inválidos.
 
-## Etapas de desenvolvimento
+## Estrutura e interface
 
-Siga a etapa pedida por Lucas. Para a primeira implementação, entregue a tela inicial, as quatro páginas navegáveis, retorno ao início e o QR funcional. Se o pedido for apenas a estrutura, use somente o título e a navegação nas páginas internas. As seções de conteúdo abaixo são o briefing para quando Lucas solicitar o preenchimento. Se pedir o protótipo com conteúdo, use as respostas deste arquivo e mantenha internas as pendências indicadas.
+Reaproveite src/main.jsx, GuidePages.jsx, styles.css, guide-pages.css e public/Logo-Ceuma.png. As extensões V2 estão em src/v2.css. Use azul #073D5B, #125775 e #39B8CD, fundo #F3F7F9 e texto #103E58. Prefira divisórias, foco visível, fonte legível, controles de 44px ou mais e quebra natural no celular.
 
-Inspecione a pasta antes de iniciar o projeto. Use React com JavaScript, Vite e CSS. Reaproveite a configuração e os arquivos úteis que já existirem. Um único aplicativo responsivo atende painel e celular. A navegação é pública. Autenticação institucional, consulta a dados pessoais e entrega real de tarefas acontecem nos serviços oficiais, pelo dispositivo do estudante. Mantenha textos, links e dados dos destinos fáceis de revisar sem duplicá-los entre páginas.
+A página inicial preserva logo, título e QR geral. No celular pessoal, apresenta boas-vindas, atalhos e compartilhamento com alternativa para copiar o link. O Assistente CEUMA fica disponível em todas as páginas e se identifica como protótipo acadêmico do M16.
 
-## Tela inicial e navegação
+## Assistente determinístico
 
-A referência visual na raiz se chama exatamente `referencia.ceuma.png`. Ela mostra o site do CEUMA. Use a organização horizontal da navegação como referência. O conteúdo da campanha, as abas do navegador e o QR do e-MEC pertencem ao print.
+src/data/knowledge.js contém 35 situações com identificadores estáveis e seis categorias: Financeiro; Notas e frequência; Matrícula e rematrícula; Documentos acadêmicos; Coordenação acadêmica; Outros assuntos e atendimento.
 
-1. Na faixa superior do painel, mostrar as quatro abas nesta ordem e com estes textos: **Mapa do campus**, **AVA (Ambiente Virtual de Aprendizagem)**, **FIES e ProUni**, **O que tem no campus?**.
-2. Abaixo das abas, centralizar o logo do CEUMA. Usar o arquivo de marca fornecido pelo grupo. Se faltar, usar “CEUMA” em texto provisoriamente e informar Lucas.
-3. Logo abaixo, exibir **Guia no seu bolso!** e o QR Code real que abre a página inicial do guia no celular. Manter esses elementos visíveis no notebook de apresentação sem exigir rolagem.
-4. No celular, permitir que os controles se reorganizem para caber por inteiro. Usar contraste legível, foco visível e áreas de toque confortáveis. Em cada página, oferecer “Voltar ao início”. Preservar o funcionamento do botão Voltar do navegador.
+Não criar categorias extras para AVA, FIES, ProUni ou infraestrutura. A pesquisa encaminha esses termos às abas próprias. src/utils/searchQuestions.js normaliza texto e ordena resultados por relevância; nunca escolhe uma resposta automaticamente. Não incluir IA externa, backend, autenticação, anexos ou dados pessoais.
 
-Gerar o QR a partir de um endereço configurável, por exemplo VITE_GUIA_URL. Usar uma URL publicada ou de rede alcançável pelo celular. Para um ensaio local, iniciar o Vite com npm run dev -- --host 0.0.0.0 e configurar o endereço de rede e a porta reais mostrados no terminal. localhost, 127.0.0.1 e 0.0.0.0 são destinos impróprios para o QR. Se faltar a URL, informar a configuração pendente ao desenvolvedor. A confirmação final é escanear e abrir o guia em outro aparelho.
+Cada orientação apresenta resumo, etapas, cuidados, fontes e feedback. Feedback positivo significa dúvida esclarecida, não procedimento concluído. Feedback negativo permite perguntas relacionadas e encaminhamento aos acessos oficiais. Histórico e pesquisa ficam apenas na memória da sessão; fechar/minimizar preserva o atendimento, reiniciar limpa.
+
+## Fontes e confiabilidade
+
+Centralize destinos externos em src/data/officialLinks.js. Registrar data de conferência, status e limite da verificação. Diferenciar documentação pública, orientação geral e pendência. Um endereço que responde não comprova o procedimento ou a vigência de uma norma.
+
+Em 30/11/2026 foram identificados os acessos rápidos (Área do Aluno, Rematrícula, Agendamento, Biblioteca e Boleto), a tela de acesso ao AVA e a tela do Portal do Aluno. FAQ, normas, ingresso, biblioteca e páginas MEC não forneceram conteúdo textual suficiente para validar procedimentos específicos. O calendário excedeu o tempo de resposta. PDFs de 2022 e 2023 foram localizados, mas não tiveram leitura integral e vigência confirmadas. Manter essas ressalvas nas orientações e na configuração.
+
+Não inventar prazos, documentos obrigatórios, contatos, responsáveis, horários, regras de desconto ou elegibilidade. Referências antigas devem conservar ano e ressalva de aplicabilidade. Encaminhar ao canal específico apenas se confirmado; na falta dele, apresentar os acessos oficiais como canal geral, sem afirmar que concluem o procedimento.
+
+## Modos pessoal e quiosque
+
+Modo pessoal é o padrão, inclusive no desktop. Somente ?mode=kiosk ativa painel público. A configuração em src/hooks/useKioskMode.js usa VITE_KIOSK_IDLE_SECONDS (120 por padrão, mínimo 20) e aviso nos últimos 15 segundos. Qualquer interação reinicia a contagem. Ao expirar: fechar chatbot, limpar conversa, pesquisa, seleções, respostas de feedback e retornar ao início preservando o modo.
+
+Não abrir serviços externos no painel público; mostrar QR contextual para continuar no celular. As respostas do chatbot mostram resumo e etapas, com detalhes expansíveis no quiosque. O modo pode ser demonstrado por mouse e teclado.
+
+## Rotas e QR Codes
+
+Centralizar rotas em src/utils/routes.js e URLs em src/utils/guideUrls.js. Reutilizar qrcode.react. Destinos compartilham apenas identificadores estáveis; remover parâmetros, dados livres e modo quiosque, preservando caminho-base. Rejeitar URLs locais de loopback, inválidas e com credenciais. Sem endereço válido, mostrar configuração pendente, nunca QR decorativo.
+
+Exemplos: #chat/fin-02, #ava/atividades-prazos, #fies-prouni/prouni/pre-selecionado, #campus/mapa/biblioteca. VITE_GUIA_URL deve conter endereço publicado ou IP de rede alcançável pelo celular. Teste por software não substitui leitura com smartphone.
+
+## FIES e ProUni
+
+Preservar seletor e permitir troca sem voltar ao início. Cada programa tem inscrição, pré-seleção e manutenção. src/data/programs.js centraliza explicação, etapas, cuidados e fontes. Usar MEC para seleção; não indicar inscrição como solução de aditamento ou manutenção. Canal específico, documentação e prazos dependem da edição, campus e procedimento e continuam pendentes quando não confirmados. Incluir feedback e QR contextual.
+
+## Campus e mapa
+
+src/components/CampusPage.jsx separa CampusMap e a apresentação de serviços; dados ficam em src/data/campus.js. Sem planta validada, mostrar o estado de preparação. Biblioteca e Central são destinos sugeridos, sem coordenadas ou rotas inventadas. Nunca exibir ação de localização para um destino não validado.
+
+O esquema da planta prevê image, alt, validated, destinations; cada destino tem id, name, position percentual x/y, validated e instructions. O componente aceita planta validada, seleção, zoom, rolagem por toque/teclado e arraste por mouse. Rotas diretas preservam o destino. Confirmar qualquer instrução de percurso e nomear a origem como painel. Não usar geolocalização.
+
+Serviços organizados em infraestrutura acadêmica; estudo e biblioteca; convivência e comodidades; serviços ao estudante. Identificar claramente o que ainda depende de validação da unidade.
+
+## Feedback e privacidade
+
+Registro opcional, desligado por padrão, disponível nos controles de testes acadêmicos em `?mode=test`. src/utils/feedback.js guarda apenas id, category, mode, resolved e at em ceuma-feedback-v2 no localStorage. Limite de 500 eventos, somente neste navegador. Não gravar nome, CPF, CPD, e-mail, dados financeiros, documentos, consulta textual ou conversa. Não transmitir métricas. Os registros são anônimos e não constituem um painel centralizado. Disponibilizar exclusão local.
+
+## Verificação e entrega
+
+Executar npm run build e a suíte essencial npm test após mudanças relevantes. Cobrir base de 35 perguntas, busca, rotas, feedback, URLs e isolamento do quiosque. Evitar repetições sem mudança ou falha. Testes jsdom não comprovam layout ou teclado nativo. Conferir visualmente 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080 quando houver navegador. Informar honestamente os testes não realizados. Manter somente código, documentação e testes reutilizáveis; remover caches e auxiliares temporários.
 
 ## Aba AVA | respostas para o aluno
 
@@ -45,35 +82,3 @@ As instruções abaixo usam capturas reais da visão de estudante enviadas por L
 
 **Uso dos prints.** Se estiverem disponíveis na pasta, ava-painel.png mostra a linha do tempo, ava-clicando-em-perfil.png mostra o menu das iniciais e ava-entregado.png mostra o estado da entrega. Os demais prints complementam a página inicial, os cursos, a tarefa, o perfil e as notas. A implementação pode avançar com os textos caso os prints estejam apenas no chat. Para exibir imagens no protótipo, use somente recortes relevantes e sem nome, e-mail, links pessoais, abas do navegador ou outras informações do aluno. Evite colocar os originais pessoais no pacote público.
 
-## Aba FIES e ProUni | fluxo e respostas
-
-Na entrada, perguntar **Sobre qual programa você tem dúvida?** Oferecer **FIES — Financiamento estudantil** e **ProUni — Bolsa de estudos**. Manter o programa selecionado visível, permitir trocá-lo e abrir três situações por programa. Cada resposta deve dar uma próxima ação compatível com a situação do estudante.
-
-| Situação | Pergunta do aluno | Resposta para o guia |
-|---|---|---|
-| Quero me inscrever | Onde vejo os prazos e as condições para participar? | Abra a página do seu programa no Portal Único de Acesso ao Ensino Superior. Consulte o edital e o calendário da edição em que pretende participar. |
-| Fui pré-selecionado | O que preciso consultar agora? | Confira as orientações da sua chamada e o prazo da próxima etapa no programa selecionado. Para conferir documentos e forma de apresentação ao CEUMA, consulte a orientação da instituição específica para sua edição e unidade. |
-| Já uso o FIES | Com quem verifico uma dúvida sobre renovação do financiamento? | A orientação depende da etapa do seu financiamento. Tenha em mãos a descrição da pendência para consultar o canal responsável pelo seu caso. |
-| Já tenho bolsa ProUni | Onde confirmo uma pendência sobre a atualização da minha bolsa? | Consulte a orientação do CEUMA para bolsistas do seu campus e semestre. Ao solicitar ajuda, informe que sua dúvida é sobre a atualização de uma bolsa já concedida. |
-
-Fontes para a seleção: [FIES](https://acessounico.mec.gov.br/fies) e [ProUni](https://acessounico.mec.gov.br/prouni). Associar o botão ao programa escolhido. No painel público, permitir continuar no celular antes de acessar um serviço que exija identificação.
-
-Nas orientações de pré-seleção e de quem já participa, completar a ação com o canal do **procedimento específico** assim que confirmado. Registrar internamente a fonte, edição, campus e data da conferência. Reaproveitar os links de seleção apenas nas dúvidas que eles realmente respondem. Não criar formulários para CPF, renda ou envio de documentos no painel.
-
-Ao escolher **Ainda preciso de ajuda**, apresentar somente canais verificados. Para um atendimento presencial confirmado, mostrar nome do setor, campus, localização e horário conhecido. **Ver caminho até o setor** deve abrir o mapa com o destino já selecionado. Se o atendimento for online, dar acesso ao canal correspondente. Enquanto faltar fonte para um encaminhamento, deixar a ação específica pendente internamente e apresentar apenas a orientação confirmada. Não reutilizar locais e datas de editais anteriores como dados atuais.
-
-## Mapa do campus e O que tem no campus?
-
-O mapa responde **“Como chego a um lugar?”**. O aluno escolhe o destino e vê o caminho a partir do local do painel. A biblioteca e a Central de Atendimento são destinos iniciais sugeridos. Quando a equipe fornecer o percurso, usar referências visuais fáceis de encontrar, como entrada, andar e placa. No celular, identificar a origem como “A partir do painel”. O QR Code não identifica a posição atual do aluno. Enquanto não houver planta ou trajeto validado, manter a página navegável e adiar a exibição da rota.
-
-A aba de serviços responde **“O que a faculdade oferece e como posso usar?”**. A biblioteca é o primeiro destaque escolhido. Exibir seu nome e, conforme o grupo confirmar, os serviços disponíveis, como utilizá-los, horários e destino do mapa. Perguntas candidatas são “Posso estudar na biblioteca?”, “Como consulto o acervo?” e “Como funciona o empréstimo?”. A equipe ainda precisa verificar as respostas para a unidade escolhida. Horários, regras de empréstimo, salas e rotas devem vir da unidade. Um único cadastro de destinos pode servir às duas abas e aos encaminhamentos do FIES e do ProUni.
-
-## Quando considerar a etapa entregue
-
-- Conferir os quatro nomes no menu, na ordem combinada, e testar ida e volta em todas as páginas.
-- Conferir a tela inicial em tamanho de notebook e em largura de celular. Verificar toque, teclado, foco e ausência de texto cortado.
-- Conferir a URL decodificada do QR. Distinguir a verificação por software do ensaio físico com celular real.
-- Se o escopo incluir conteúdo, testar pelo menos dois percursos: localizar uma data de entrega no guia do AVA e encontrar a fonte de seleção do programa escolhido. Verificar que as ações de rota só aparecem para destinos confirmados.
-- Executar a compilação e verificações existentes. Informar a Lucas os comandos reais para rodar o projeto e os testes efetivamente realizados.
-
-A equipe apresentará o protótipo, fará teste com alunos e usará os resultados no pitch e no relatório. Um teste simples observa se o calouro encontra a orientação e consegue explicar a próxima ação sem ajuda. As escolhas de conteúdo podem evoluir conforme o grupo confirmar as informações de cada campus.

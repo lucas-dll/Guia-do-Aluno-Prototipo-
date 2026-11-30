@@ -1,75 +1,133 @@
-# Guia do Aluno CEUMA · M16
+# Guia do Aluno CEUMA · V2.1 · Grupo M16
 
-Protótipo acadêmico em React, JavaScript, Vite e CSS. O protótipo contém a tela inicial com logo e QR Code, conteúdo nas páginas AVA e FIES/ProUni e duas páginas de campus ainda em estrutura. A navegação usa fragmentos da URL (`#mapa`, por exemplo), permitindo usar Voltar e Avançar do navegador.
+Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
-O logo está em `public/Logo-Ceuma.png`. O print de referência foi mantido apenas na cópia local e não integra este repositório.
+A versão 2.0 evolui o esboço existente: três abas (AVA, FIES/ProUni e campus), Assistente CEUMA com seis categorias e 35 situações, busca por palavras-chave e sinônimos, feedback opcional e continuidade no celular por QR Code. A aplicação não usa IA, backend ou banco remoto.
 
-## Abrir no notebook
+## Executar no notebook
 
-Com esta pasta aberta no VS Code, abra **Terminal → Novo Terminal**. É necessário Node.js 20.19+ ou 22.12+ e npm.
+No terminal do VS Code, entre na pasta do projeto. Na máquina de Lucas:
 
 ```bash
+cd "/home/mindinawee/Documentos/CEUMA/Desafios ciclo 2 - CEUMA/Desafio - Central de Atendimento/Prototipo"
 npm install
 npm run dev -- --host 0.0.0.0
 ```
 
-Abra o endereço **Local** mostrado no terminal. O terminal deve continuar aberto enquanto usar o protótipo. Para parar, pressione `Ctrl+C`.
+Use Node.js 20.19+ ou 22.12+. Abra o endereço **Local** mostrado pelo Vite. Deixe o terminal aberto e use `Ctrl+C` para encerrar. Os comandos npm precisam ser executados nesta pasta.
 
-## Configurar e testar o QR no celular
+## QR e celular
 
-1. Conecte notebook e celular à mesma rede Wi-Fi.
-2. Copie o endereço **Network** mostrado pelo Vite, incluindo a porta real. Se houver mais de um, use o IP da conexão Wi-Fi do notebook.
-3. Copie `.env.example` para `.env.local` dentro desta pasta. Preencha `VITE_GUIA_URL` com aquele endereço. Exemplo ilustrativo (substitua pelo endereço real):
+1. Conecte notebook e celular à mesma rede que permita comunicação entre aparelhos.
+2. Copie `.env.example` para `.env.local`, se ainda não tiver esse arquivo.
+3. Preencha `VITE_GUIA_URL` com o endereço **Network** e a porta reais mostrados pelo Vite. Exemplo ilustrativo:
 
-   ```env
-   VITE_GUIA_URL=http://192.168.1.10:5173/
-   ```
+```env
+VITE_GUIA_URL=http://192.168.1.10:5173/
+VITE_KIOSK_IDLE_SECONDS=120
+```
 
-4. Pare o servidor com `Ctrl+C` e execute novamente `npm run dev -- --host 0.0.0.0`. Confira se a porta permanece igual à configurada.
-5. Abra o guia no notebook e escaneie o QR com a câmera do celular. Confirme que ele abre a tela inicial e permite navegar nas quatro páginas.
+4. Reinicie o servidor após alterar o arquivo. Não use o IP do exemplo sem conferir o seu.
+5. Escaneie o QR com o celular e teste a navegação.
 
-Sem `VITE_GUIA_URL`, abrir o guia pelo endereço **Network** no notebook também gera o QR automaticamente. Ao abrir por `localhost`, aparece um aviso de configuração, pois esse endereço aponta para o próprio aparelho de quem acessa.
+Sem URL configurada, o guia tenta usar o endereço da página atual, desde que seja público ou de rede. `localhost`, `127.0.0.1`, `0.0.0.0` e IPv6 de loopback são rejeitados. Se faltar URL válida, a interface explica a configuração pendente. O QR é gerado localmente, sem serviço externo.
 
-Não use `localhost`, `127.0.0.1` ou `0.0.0.0` como destino do QR. Se a rede mudar, confira o IP novamente. Redes de convidados ou da faculdade podem bloquear a comunicação entre aparelhos; nesse caso, tente uma rede que permita essa comunicação. Se necessário, libere somente a porta do servidor no firewall.
+Se publicar em um subdiretório, informe o caminho completo em `VITE_GUIA_URL` e use a mesma base na compilação, por exemplo `npm run build -- --base=/guia/`. A URL compartilhada mantém o caminho-base e remove parâmetros de consulta, inclusive o modo quiosque.
 
-## Deixar rodando para a apresentação
+No celular pessoal, o destaque da tela inicial é a mensagem de boas-vindas com atalhos. Compartilhar usa a API nativa quando disponível, depois a área de transferência e, na falta dela, um campo para copiar manualmente.
 
-Pare o servidor de desenvolvimento com `Ctrl+C`. Para apresentar a versão compilada, configure primeiro `.env.local` com o IP atual e a porta **5173**. Depois execute:
+## Modo quiosque
+
+Acrescente `?mode=kiosk` ao endereço local, antes do fragmento:
+
+```text
+http://localhost:5173/?mode=kiosk
+http://localhost:5173/?mode=kiosk#chat/fin-02
+```
+
+Desktop normal não vira quiosque automaticamente. O painel tem controles maiores, categorias antes da pesquisa e QR em cada orientação. Links externos são substituídos por orientação para continuar no celular, inclusive links de fontes. O telefone abre o mesmo conteúdo em modo pessoal.
+
+Após 120 segundos sem interação, a sessão é limpa. Nos últimos 15 segundos, aparece um aviso com a opção de continuar. Qualquer interação reinicia o contador. O tempo pode ser alterado por `VITE_KIOSK_IDLE_SECONDS` (mínimo 20 segundos). O reinício limpa chatbot, pesquisa, seleção e feedback em memória, fecha a conversa e retorna ao início. Preserva o modo quiosque e os registros anônimos que tenham sido autorizados.
+
+Para demonstrar a versão compilada, mantenha a URL configurada com a porta 5173, pare o servidor anterior e execute:
 
 ```bash
 npm run build
 npm run preview -- --host 0.0.0.0 --port 5173 --strictPort
 ```
 
-Abra o endereço mostrado pelo terminal. Mantenha o notebook ligado, sem suspensão, o terminal aberto e os dois aparelhos na mesma rede. Use `F11` no navegador do notebook se quiser simular um painel em tela cheia. `Ctrl+C` encerra o servidor.
+Mantenha notebook ligado, sem suspensão, terminal aberto e aparelhos na mesma rede. Use F11 para simular um painel. Trocar a URL exige nova compilação. O preview é para demonstração local; não é uma hospedagem permanente.
 
-A variável do QR é incorporada durante a compilação: se mudar o endereço, execute `npm run build` novamente antes do preview. A opção `--strictPort` impede que a apresentação mude silenciosamente de porta se 5173 estiver ocupada.
+## Conteúdo e organização
 
-Esse modo serve para a demonstração local. Ele não mantém o guia disponível quando o notebook está desligado. Uma publicação permanente será uma etapa separada.
+- `src/main.jsx`: tela inicial, três abas, sessão, preferências e aviso de inatividade.
+- `src/GuidePages.jsx`: conteúdo confirmado do AVA e fluxo FIES/ProUni, reaproveitando as listas expansíveis.
+- `src/components/Chatbot.jsx`: categorias, pesquisa, histórico em memória e respostas.
+- `src/components/Shared.jsx`: QR contextual, links oficiais, fontes, compartilhamento e feedback.
+- `src/components/CampusPage.jsx`: mapa preparado para integração e serviços.
+- `src/data/knowledge.js`: as 35 perguntas, respostas, próximos passos e sinônimos.
+- `src/data/officialLinks.js`: destinos permitidos, situação da conferência e data.
+- `src/data/programs.js` e `campus.js`: orientações e informações específicas dessas páginas.
+- `src/utils/`: busca, rotas, URLs compartilháveis e armazenamento anônimo.
+- `src/hooks/useKioskMode.js`: temporizador de inatividade.
+- `src/styles.css`, `guide-pages.css` e `v2.css`: identidade anterior e extensões responsivas.
+- `tests/`: testes reutilizáveis de lógica, DOM e leitura do QR, sem browser externo.
+
+### Adicionar uma pergunta
+
+Em `src/data/knowledge.js`, adicione um registro por meio do construtor `q`, usando ID único, categoria existente, título, palavras-chave separadas por `|`, resumo, passos, cuidados e IDs das fontes. O construtor expande os demais campos (status editorial, data, canal de destino, fallback e relacionadas). Atualize `lastReviewed` para a data da revisão real, não apenas da edição do código. Se ultrapassar as 35 situações do escopo inicial, ajuste conscientemente a contagem esperada no teste.
+
+A busca utiliza a mesma base nos dois modos. Não acrescente uma categoria AVA/FIES/ProUni/campus: essas consultas devem continuar encaminhando às abas próprias. Não escreva respostas em componentes JSX do chatbot.
+
+### Atualizar fontes
+
+Confira a página oficial antes de atualizar `src/data/officialLinks.js`. Registre `lastChecked`, `status` e `note`. Confirme também se a fonte realmente atende ao procedimento. Uma página de inscrição não atende automaticamente a renovação ou manutenção de bolsa.
+
+A conferência de 30/11/2026 identificou os acessos rápidos e telas de login do Portal e AVA. Algumas páginas responderam sem texto extraível; o calendário excedeu o tempo de resposta. PDFs de 2022 e 2023 foram localizados, mas não houve confirmação integral do conteúdo ou da vigência atual. Por isso, notas, aproveitamento, documentos e outros procedimentos mantêm ressalvas e encaminhamento geral quando não há canal específico verificado. Não publicar prazos de semestres anteriores como atuais.
+
+### Inserir a futura planta
+
+A planta do Campus Renascença ainda não foi fornecida ou validada. Não há mapa fictício nem rotas físicas disponíveis.
+
+Após a validação, coloque uma imagem ou SVG seguro em `public/` e atualize `campusMap` em `src/data/campus.js`: `image` (respeitando a base de publicação), `alt`, `validated: true` e destinos com `position: { x, y }` em percentuais. Cada destino só aparece se também tiver `validated: true`. Registre instruções apenas quando verificadas, partindo do painel. Os IDs iniciais aceitos pelas rotas são `biblioteca` e `central`; novos IDs exigem atualização em `src/utils/routes.js`.
+
+O componente já prevê seleção, ampliação/redução, rolagem nativa por toque e teclado e arraste por mouse. Um serviço com `destinationId` ganha “Localizar no mapa” somente quando planta e destino estiverem validados. O QR não detecta a posição atual do aluno. A interação sobre uma planta real ainda precisa ser validada quando ela existir.
+
+## Feedback e privacidade
+
+O registro fica desligado por padrão. Para testes acadêmicos, abra o guia com `?mode=test` e ative a opção em **Feedback dos testes acadêmicos**, ao final da página. São salvos somente ID, categoria, modo, resposta sim/não e horário, limitados aos 500 últimos eventos deste navegador. A opção volta a desligada ao reiniciar a sessão. Use **Apagar registros locais** para remover os eventos.
+
+Nada é transmitido. Não armazenamos pesquisa, histórico completo, credenciais ou documentos. O histórico do assistente fica apenas na memória enquanto a sessão está aberta; não sobrevive a recarregar a página. Fechar ou minimizar preserva o atendimento e seus feedbacks em memória; Reiniciar atendimento o limpa.
+
+Esses dados não são métricas centralizadas, não agregam todos os dispositivos e não comprovam redução de filas. “Esclareceu” não significa pagamento, requerimento ou procedimento concluído.
+
+## Testes e limitações
+
+```bash
+npm test
+```
+
+Esse comando compila e executa a suíte essencial com Node e jsdom. Dependências de teste (`jsdom`, `jsqr`, `@resvg/resvg-js`) ficam em `devDependencies`; não integram o código entregue ao navegador.
+
+Verificado nesta implementação: compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
+
+**Não executado:** inspeção visual real nas resoluções 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080, toque real, teclado virtual, leitor de tela, navegação nativa por Tab/Enter/Espaço e leitura física do QR por smartphone. O acesso ao navegador do ambiente estava indisponível. jsdom não faz layout; os estilos responsivos não substituem essas verificações. O teste de Escape foi realizado no DOM simulado.
+
+Permanecem pendentes: planta e trajetos reais; horários e regras dos serviços da unidade; canais específicos de alguns procedimentos; vigência e abrangência das normas antigas. O guia não realiza login, pagamento, consulta a dados acadêmicos reais, abertura de requerimentos ou envio de documentos.
 
 ## Roteiro de demonstração
 
-- Abrir cada aba e conferir o título correspondente.
-- Usar “Voltar ao início” nas quatro páginas.
-- Usar os botões Voltar e Avançar do navegador.
-- Navegar com `Tab` e `Enter` e observar o foco.
-- Conferir a tela inicial no notebook e no celular, sem textos cortados.
-- Escanear o QR e repetir a navegação no celular.
+1. **Financeiro:** Assistente → Financeiro → pagamento ainda em aberto → Não, ainda preciso de ajuda → acessos oficiais.
+2. **Acadêmico:** Notas e frequência → nota diferente da prova → comparar retificação/revisão → fonte histórica e ressalva de vigência.
+3. **Pesquisa:** digitar “checkpoint” → escolher uma pergunta sugerida.
+4. **Programas:** ProUni → inscrição ou pré-seleção → orientação → feedback e encaminhamento.
+5. **Celular:** abrir `?mode=kiosk#chat/fin-02` → escanear → confirmar a mesma orientação em modo pessoal.
+6. **Campus:** consultar os serviços e o estado de preparação do mapa, sem localizações inventadas.
+7. **Inatividade:** deixar o painel parado → observar o aviso → continuar ou aguardar a limpeza.
 
-## Arquivos
+## Colaboração pelo GitHub
 
-- `src/main.jsx`: cadastro único das abas, navegação e geração do QR.
-- `src/styles.css`: visual, foco de teclado e adaptação ao celular.
-- `.env.example`: modelo de configuração do endereço do guia.
-- `package.json` e `package-lock.json`: comandos e dependências.
-- `dist/`: versão compilada, gerada por `npm run build`.
-- `node_modules/`: dependências locais, necessárias para executar os comandos.
-
-O QR é gerado localmente pela biblioteca, sem enviar o endereço a um serviço externo. Confirmar sua leitura por software não substitui o teste com um celular real.
-
-## Trabalho em grupo
-
-Cada integrante pode clonar este repositório e executar `npm install` e `npm run dev`. Para colaborar, crie uma branch para sua alteração e abra um pull request antes de integrar à `main`.
+Repositório do grupo: https://github.com/lucas-dll/Guia-do-Aluno-Prototipo-
 
 ```bash
 git clone https://github.com/lucas-dll/Guia-do-Aluno-Prototipo-.git
@@ -78,4 +136,4 @@ npm install
 npm run dev
 ```
 
-Configure seu próprio `.env.local` para testar o QR na sua rede. A cópia original de Lucas permanece independente; alterações neste repositório não modificam automaticamente a pasta dele.
+Cada integrante deve usar uma branch e um pull request para suas alterações. Não versionar `.env.local`, credenciais, `node_modules`, caches ou `dist`. A cópia local de Lucas é independente: mudanças no GitHub não são baixadas automaticamente. A implementação V2.0 foi realizada localmente; não foi enviada nem publicada nesta etapa.
