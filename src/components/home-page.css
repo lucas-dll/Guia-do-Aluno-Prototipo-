@@ -50,27 +50,28 @@
   min-height: 106px;
   padding: 14px 18px;
   border: 1px solid #c7d5de;
-  border-radius: 6px;
+  border-radius: 12px;
   background: #fff;
   color: #103e58;
   text-align: left;
   text-decoration: none;
   touch-action: manipulation;
-  transition: background-color 170ms, border-color 170ms, transform 170ms;
+  box-shadow: 0 2px 5px #073d5b0c;
+  transition: background-color 170ms, border-color 170ms, box-shadow 170ms, transform 170ms;
 }
 
 .home-card-icon {
   display: grid;
   place-items: center;
   height: var(--home-icon-size);
-  border-radius: 5px;
+  border-radius: 8px;
   background: #e4eff4;
   color: #125775;
 }
 
 .home-card-icon svg { width: 26px; height: 26px; }
 .home-card-copy { display: grid; gap: 5px; }
-.home-card-copy strong { font-size: 1.125rem; line-height: 1.3; }
+.home-card-copy strong { font-size: 1.125rem; line-height: 1.3; letter-spacing: -.01em; }
 .home-card-copy > span { font-size: 1rem; line-height: 1.45; }
 .home-card-arrow { color: #125775; }
 
@@ -88,11 +89,12 @@
   .home-card:hover {
     background: #edf6f9;
     border-color: #125775;
+    box-shadow: 0 4px 10px #073d5b12;
     transform: translateY(-2px);
   }
 }
 
-.home-card:active { background: #d9eaf2; transform: translateY(0); }
+.home-card:active { background: #d9eaf2; transform: translateY(0); transition-duration: 0s; }
 .home-card:focus-visible { outline: 3px solid #187e98; outline-offset: 3px; }
 
 .home-pocket {

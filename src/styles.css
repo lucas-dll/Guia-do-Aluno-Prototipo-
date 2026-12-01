@@ -8,6 +8,22 @@ nav { max-width: 1240px; margin: auto; display: grid; grid-template-columns: 1fr
 nav a { min-height: 84px; padding: 20px 16px; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: white; font-size: 15px; line-height: 1.5; font-weight: 600; border-left: 1px solid #ffffff20; }
 nav a:last-child { border-right: 1px solid #ffffff20; }
 nav a:hover, nav a[aria-current="page"] { background: #125775; }
+nav a { position: relative; transition: background-color 180ms ease; }
+nav a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 18%;
+  inset-block-end: 5px;
+  height: 3px;
+  border-radius: 3px;
+  background: #39b8cd;
+  opacity: 0;
+  transform: scaleX(.35);
+  transition: opacity 200ms ease, transform 200ms ease;
+  pointer-events: none;
+}
+nav a[aria-current="page"]::after { opacity: 1; transform: scaleX(1); }
+nav a:active { background: #125775; transition-duration: 0s; }
 a:focus-visible { outline: 3px solid #e5a918; outline-offset: 4px; }
 nav a:focus-visible { outline-offset: -6px; }
 h1:focus { outline: none; }
@@ -27,8 +43,9 @@ h1:focus-visible { outline: 3px solid #187e98; outline-offset: 8px; }
 .mobile-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-size: 13px; text-underline-offset: 4px; }
 .inner-page { flex: 1; width: min(100%, 1000px); margin: auto; padding: 72px 24px; }
 .inner-page h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.25; margin: 0 0 32px; overflow-wrap: anywhere; }
-.back-link { display: inline-flex; gap: 12px; align-items: center; min-height: 48px; padding: 12px 20px; border: 1px solid #b9ccd6; border-radius: 6px; background: white; text-decoration: none; font-weight: 600; }
+.back-link { display: inline-flex; gap: 12px; align-items: center; min-height: 48px; padding: 12px 20px; border: 1px solid #b9ccd6; border-radius: 10px; background: white; text-decoration: none; font-weight: 600; transition: background-color 180ms ease; }
 .back-link:hover { background: #e3eff4; }
+.back-link:active { background: #dbeaf1; transition-duration: 0s; }
 footer { display: flex; justify-content: space-between; gap: 12px; padding: 18px 32px; border-top: 1px solid #dce6ec; color: #536c7a; font-size: 11px; }
 @media (max-width: 640px) {
   nav { grid-template-columns: 1fr; padding: 8px 16px; }

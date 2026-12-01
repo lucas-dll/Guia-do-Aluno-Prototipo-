@@ -1,4 +1,4 @@
-# Guia do Aluno CEUMA · V2.2 · Grupo M16
+# Guia do Aluno CEUMA · V2.3 · Grupo M16
 
 Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
@@ -13,7 +13,9 @@ A página inicial apresenta a identidade do Guia, a pergunta “Como podemos aju
 
 O celular pessoal usa uma coluna e dá prioridade aos atalhos e ao compartilhamento. No desktop e no quiosque, a grade usa duas colunas quando há espaço e o QR geral fica abaixo das ações, ao lado da instrução de continuidade.
 
-## Executar no notebook
+A V2.3 refina os cartões, o indicador das abas e as transições das perguntas expansíveis.
+
+## Executar no notebook (desenvolvimento local)
 
 No terminal do VS Code, entre na pasta do projeto. Na máquina de Lucas:
 
@@ -25,40 +27,41 @@ npm run dev -- --host 0.0.0.0
 
 Use Node.js 20.19+ ou 22.12+. Abra o endereço **Local** mostrado pelo Vite. Deixe o terminal aberto e use `Ctrl+C` para encerrar. Os comandos npm precisam ser executados nesta pasta.
 
-## QR e celular
+## QR Code e acesso pelo celular
 
-1. Conecte notebook e celular à mesma rede que permita comunicação entre aparelhos.
-2. Copie `.env.example` para `.env.local`, se ainda não tiver esse arquivo.
-3. Preencha `VITE_GUIA_URL` com o endereço **Network** e a porta reais mostrados pelo Vite. Exemplo ilustrativo:
+### Guia publicado no Vercel
 
-```env
-VITE_GUIA_URL=http://192.168.1.10:5173/
-VITE_KIOSK_IDLE_SECONDS=120
-```
+Abra o [Guia do Aluno CEUMA](https://guia-do-aluno-omega.vercel.app/) no navegador ou escaneie o QR exibido no desktop. O celular pode usar outra rede Wi-Fi ou dados móveis (4G/5G). Basta ter Internet para acessar o endereço público. O notebook e o servidor Vite podem ficar desligados.
 
-4. Reinicie o servidor após alterar o arquivo. Não use o IP do exemplo sem conferir o seu.
-5. Escaneie o QR com o celular e teste a navegação.
+O QR geral abre a página inicial. Um QR contextual abre a orientação exibida no quiosque em modo pessoal, sem o parâmetro `mode=kiosk`. O código é gerado no navegador com base no endereço da página. Se quiser fixar o domínio, configure `VITE_GUIA_URL=https://guia-do-aluno-omega.vercel.app/` no ambiente **Production** do Vercel. Caso a variável já esteja configurada com IP local ou domínio antigo, corrija ou remova o valor e gere uma nova compilação. Em **Preview**, deixar a variável vazia permite que o QR aponte para o próprio endereço da prévia. O celular precisa ter acesso a esse endereço se houver proteção no preview. Consulte a [documentação dos ambientes do Vercel](https://vercel.com/docs/deployments/environments).
 
-Sem URL configurada, o guia tenta usar o endereço da página atual, desde que seja público ou de rede. `localhost`, `127.0.0.1`, `0.0.0.0` e IPv6 de loopback são rejeitados. Se faltar URL válida, a interface explica a configuração pendente. O QR é gerado localmente, sem serviço externo.
+### Teste local antes de publicar
 
-Se publicar em um subdiretório, informe o caminho completo em `VITE_GUIA_URL` e use a mesma base na compilação, por exemplo `npm run build -- --base=/guia/`. A URL compartilhada mantém o caminho-base e remove parâmetros de consulta, inclusive o modo quiosque.
+A mesma rede só é necessária quando o QR aponta para o servidor de desenvolvimento no notebook.
 
-No celular pessoal, o QR geral dá lugar à ação de compartilhar. Compartilhar usa a API nativa quando disponível, depois a área de transferência e, na falta dela, um campo para copiar manualmente.
+1. Conecte notebook e celular a uma rede que permita comunicação entre os aparelhos.
+2. Rode `npm run dev -- --host 0.0.0.0` e abra no celular o endereço **Network** exibido pelo Vite.
+3. Se quiser abrir o guia no notebook por `localhost` e gerar o QR para o celular, copie `.env.example` para `.env.local` e configure `VITE_GUIA_URL` com o endereço **Network** e a porta reais. Exemplo ilustrativo:
+
+   ```env
+   VITE_GUIA_URL=http://192.168.1.10:5173/
+   ```
+
+4. Reinicie o Vite depois de editar a variável e mantenha o servidor aberto durante o teste. Se abrir o guia no notebook pelo endereço **Network** com a variável vazia, o próprio endereço será usado para o QR.
+
+O gerador rejeita `localhost`, `127.0.0.1`, `0.0.0.0` e IPv6 de loopback como destino do QR. Se publicar em um subdiretório, preserve esse caminho em `VITE_GUIA_URL` e na base da compilação, por exemplo `npm run build -- --base=/guia/`.
+
+No celular pessoal, o QR geral dá lugar à opção **Compartilhar guia**, que usa o compartilhamento nativo quando disponível e oferece a alternativa de copiar o link.
 
 ## Modo quiosque
 
-Acrescente `?mode=kiosk` ao endereço local, antes do fragmento:
-
-```text
-http://localhost:5173/?mode=kiosk
-http://localhost:5173/?mode=kiosk#chat/fin-02
-```
+Abra o [quiosque publicado](https://guia-do-aluno-omega.vercel.app/?mode=kiosk). Use `?mode=kiosk` antes do fragmento para combinar o modo com uma orientação, por exemplo `/?mode=kiosk#chat/fin-02`. Para testar o mesmo modo só no notebook, use `http://localhost:5173/?mode=kiosk`.
 
 Desktop normal não vira quiosque automaticamente. O painel tem controles maiores, categorias antes da pesquisa e QR em cada orientação. Links externos são substituídos por orientação para continuar no celular, inclusive links de fontes. O telefone abre o mesmo conteúdo em modo pessoal.
 
 Após 120 segundos sem interação, a sessão é limpa. Nos últimos 15 segundos, aparece um aviso com a opção de continuar. Qualquer interação reinicia o contador. O tempo pode ser alterado por `VITE_KIOSK_IDLE_SECONDS` (mínimo 20 segundos). O reinício limpa chatbot, pesquisa, seleção e feedback em memória, fecha a conversa e retorna ao início. Preserva o modo quiosque e os registros anônimos que tenham sido autorizados.
 
-Para demonstrar a versão compilada, mantenha a URL configurada com a porta 5173, pare o servidor anterior e execute:
+Para demonstrar **uma compilação local**, use a URL de rede com a porta 5173, pare o servidor anterior e execute:
 
 ```bash
 npm run build
@@ -119,7 +122,7 @@ npm test
 
 Esse comando compila e executa a suíte essencial com Node e jsdom. Dependências de teste (`jsdom`, `jsqr`, `@resvg/resvg-js`) ficam em `devDependencies`; não integram o código entregue ao navegador.
 
-Verificado na V2.2: os quatro atalhos, abertura do mesmo assistente pelo cartão e pelo botão flutuante, histórico preservado, retorno de foco e decodificação do QR geral. A suíte também verifica compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
+A suíte inclui regressão para a transição de abas da V2.3 e a preferência por movimento reduzido. Também cobre: os quatro atalhos, abertura do mesmo assistente pelo cartão e pelo botão flutuante, histórico preservado, retorno de foco e decodificação do QR geral. A suíte também verifica compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
 
 **Não executado:** inspeção visual real nas resoluções 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080, toque real, teclado virtual, leitor de tela, navegação nativa por Tab/Enter/Espaço e leitura física do QR por smartphone. O acesso ao navegador do ambiente estava indisponível. jsdom não faz layout; os estilos responsivos não substituem essas verificações. O teste de Escape foi realizado no DOM simulado.
 
@@ -131,7 +134,7 @@ Permanecem pendentes: planta e trajetos reais; horários e regras dos serviços 
 2. **Acadêmico:** Notas e frequência → nota diferente da prova → comparar retificação/revisão → fonte histórica e ressalva de vigência.
 3. **Pesquisa:** digitar “checkpoint” → escolher uma pergunta sugerida.
 4. **Programas:** ProUni → inscrição ou pré-seleção → orientação → feedback e encaminhamento.
-5. **Celular:** abrir `?mode=kiosk#chat/fin-02` → escanear → confirmar a mesma orientação em modo pessoal.
+5. **Celular:** abrir a versão publicada com `?mode=kiosk#chat/fin-02` → escanear usando Wi-Fi ou dados móveis → confirmar a mesma orientação em modo pessoal.
 6. **Campus:** consultar os serviços e o estado de preparação do mapa, sem localizações inventadas.
 7. **Inatividade:** deixar o painel parado → observar o aviso → continuar ou aguardar a limpeza.
 

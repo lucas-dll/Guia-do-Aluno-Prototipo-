@@ -22,6 +22,8 @@ function Session({kiosk}) {
   const [metrics,setMetrics]=useState(false);
   const testMode = new URLSearchParams(window.location.search).get('mode') === 'test';
   const heading=useRef(null);
+  const tabContent = useRef(null);
+  const tabAnimation = useRef(null);
   const previousPage = useRef(null);
   const assistant = useRef(null);
   const page=pages.find(p=>p.id===pageRoute.page);
@@ -61,6 +63,13 @@ function Session({kiosk}) {
     if (previousPage.current !== null && previousPage.current !== pageRoute.page) {
       window.scrollTo({top:0, left:0, behavior:'instant'});
       if (route.page !== 'chat') heading.current?.focus({preventScroll:true});
+      tabAnimation.current?.cancel();
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        tabAnimation.current = tabContent.current?.animate?.(
+          [{opacity:0.72, transform:'translateY(8px)'}, {opacity:1, transform:'translateY(0)'}],
+          {duration:220, easing:'cubic-bezier(.2,.7,.25,1)'},
+        );
+      }
     }
     previousPage.current = pageRoute.page;
   },[pageRoute.page,page,route.page]);
@@ -68,7 +77,7 @@ function Session({kiosk}) {
     <a className="skip-link" href="#conteudo" onClick={e=>{e.preventDefault();heading.current?.focus();}}>Pular para o conteúdo</a>
     <header className="topbar"><nav aria-label="Navegação principal">{pages.map(p=><a key={p.id} href={`#${p.id}`} onClick={followGuideLink} aria-current={pageRoute.page===p.id?'page':undefined}>{p.title}</a>)}</nav></header>
     {kiosk && <div className="kiosk-label">Painel público · continue serviços pessoais no seu celular</div>}
-    {page ? <main id="conteudo" className="inner-page guide-page"><h1 ref={heading} tabIndex={-1}>{page.title}</h1>
+    {page ? <main id="conteudo" className="inner-page guide-page" ref={tabContent}><h1 ref={heading} tabIndex={-1}>{page.title}</h1>
       {pageRoute.page==='ava' && <AvaPage/>}{pageRoute.page==='fies-prouni' && <ProgramsPage/>}{pageRoute.page==='campus' && <CampusPage route={pageRoute} navigate={navigate}/>}
       <a className="back-link" href="#" onClick={followGuideLink}>Voltar ao início</a>
     </main> : pageRoute.page==='invalid' ? <main className="inner-page" id="conteudo"><h1 ref={heading} tabIndex={-1}>Orientação não encontrada</h1><p>Esse endereço não corresponde a um conteúdo do guia. Escolha uma aba ou volte ao início.</p><a className="back-link" href="#" onClick={followGuideLink}>Voltar ao início</a></main> :

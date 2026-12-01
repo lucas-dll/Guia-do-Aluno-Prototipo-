@@ -3,18 +3,37 @@ import { GuideContext, ContextualQRCode, OfficialLink, ResolutionFeedback, Sourc
 import { programs, programSituations } from './data/programs.js';
 import './guide-pages.css';
 
-// Mantém os rótulos e o conteúdo do AVA baseados nas capturas do grupo.
-function Question({ id, title, children }) {
-  const {route, navigate} = useContext(GuideContext);
-  const ref = useRef(null);
-  const expanded = route.page === 'ava' && route.section === id;
-  useEffect(()=>{if(expanded)ref.current?.scrollIntoView?.({block:'nearest'});},[expanded]);
+function GuideDisclosure({title, expanded, onToggle, children}) {
+  const summary = useRef(null);
+  useEffect(() => {
+    if (expanded) summary.current?.scrollIntoView?.({block:'nearest', behavior:'instant'});
+  }, [expanded]);
   return (
-    <details className="guide-question" open={expanded} ref={ref}>
-      <summary onClick={e=>{e.preventDefault();navigate(expanded?'ava':`ava/${id}`);}}><span>{title}</span><span className="guide-chevron" aria-hidden="true" /></summary>
-      <div className="guide-answer">{children}<ContextualQRCode path={`ava/${id}`}/></div>
+    <details className="guide-question" open={expanded} onTransitionEnd={event=>{
+      // Closing a question higher in the list can move the newly opened summary above the viewport.
+      if (expanded && event.target === event.currentTarget && event.propertyName === 'grid-template-rows' &&
+          document.activeElement === summary.current && summary.current.getBoundingClientRect().top < 0) {
+        summary.current.scrollIntoView({block:'nearest', behavior:'instant'});
+      }
+    }}>
+      <summary ref={summary} onClick={event=>{event.preventDefault();onToggle();}}>
+        <span>{title}</span><span className="guide-chevron" aria-hidden="true"/>
+      </summary>
+      <div className="guide-reveal" inert={!expanded}>
+        <div className="guide-answer">{children}</div>
+      </div>
     </details>
   );
+}
+
+// Mantém os rótulos e o conteúdo do AVA baseados nas capturas do grupo.
+function Question({id, title, children}) {
+  const {route, navigate} = useContext(GuideContext);
+  const path = `ava/${id}`;
+  const expanded = route.page === 'ava' && route.section === id;
+  return <GuideDisclosure title={title} expanded={expanded} onToggle={()=>navigate(expanded?'ava':path)}>
+    {children}<ContextualQRCode path={path}/>
+  </GuideDisclosure>;
 }
 
 function Topic({ title, children }) {
@@ -86,7 +105,11 @@ export function ProgramsPage() {
         {programSituations(selected).map(item=>{
           const expanded=route.detail===item.id;
           const path=`fies-prouni/${selected}/${item.id}`;
-          return <details key={item.id} className="guide-question" open={expanded}><summary onClick={e=>{e.preventDefault();navigate(expanded?`fies-prouni/${selected}`:path);}}><span>{item.title}</span><span className="guide-chevron" aria-hidden="true"/></summary><div className="guide-answer"><p>{item.summary}</p><h3>Próximas etapas</h3><ol>{item.steps.map(step=><li key={step}>{step}</li>)}</ol><p>{item.caution}</p><OfficialLink id={item.action}/><Sources ids={item.sourceIds}/><ContextualQRCode path={path}/><ResolutionFeedback key={path} id={`${selected}-${item.id}`} category={selected} onNew={()=>navigate(`fies-prouni/${selected}`)}/></div></details>;
+          return <GuideDisclosure key={item.id} title={item.title} expanded={expanded} onToggle={()=>navigate(expanded?`fies-prouni/${selected}`:path)}>
+            <p>{item.summary}</p><h3>Próximas etapas</h3><ol>{item.steps.map(step=><li key={step}>{step}</li>)}</ol><p>{item.caution}</p>
+            <OfficialLink id={item.action}/><Sources ids={item.sourceIds}/><ContextualQRCode path={path}/>
+            <ResolutionFeedback id={`${selected}-${item.id}`} category={selected} onNew={()=>navigate(`fies-prouni/${selected}`)}/>
+          </GuideDisclosure>;
         })}
       </Topic>
     </div>}

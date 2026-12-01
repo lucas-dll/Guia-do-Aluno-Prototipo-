@@ -2,7 +2,7 @@
 :root { font-size: 16px; }
 button, input, select { font: inherit; }
 button, select { min-height: 44px; }
-button { cursor:pointer; padding:10px 14px; border:1px solid #a7becb; border-radius:5px; background:#fff; color:#103e58; white-space:normal; }
+button { cursor:pointer; padding:10px 14px; border:1px solid #a7becb; border-radius:9px; background:#fff; color:#103e58; white-space:normal; }
 button:hover { background:#e4eff4; }
 button:disabled { cursor:default; opacity:.55; }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid #b77900; outline-offset:3px; }
@@ -20,7 +20,7 @@ nav { grid-template-columns:1.8fr 1fr 1.3fr; }
 .resolution { border-top:1px solid #c7d5de; padding-top:16px; margin-top:20px; }
 .resolution-actions { display:flex; flex-wrap:wrap; align-items:stretch; gap:14px; margin-top:18px; }
 .resolution-actions .guide-note { flex-basis:100%; margin:0; }
-.resolution-actions .primary-action { justify-content:center; padding:10px 14px; border-radius:5px; background:#073d5b; color:white; text-decoration:none; text-align:center; }
+.resolution-actions .primary-action { justify-content:center; padding:10px 14px; border-radius:9px; background:#073d5b; color:white; text-decoration:none; text-align:center; }
 .resolution-actions .primary-action:hover { background:#125775; }
 .button-row { display:flex; gap:10px; flex-wrap:wrap; }
 .button-row button { flex:1 1 150px; }

@@ -222,3 +222,28 @@ test('Abas usam o histórico da SPA e mantêm a conversa em memória', async () 
     assert.equal(d.querySelector('.chat-answer'), answer);
   } finally { close(); }
 });
+
+test('A transição roda apenas ao trocar de aba e respeita movimento reduzido', async () => {
+  const {w, d, close} = await boot();
+  try {
+    const animations = [];
+    let reducedMotion = false;
+    w.matchMedia = () => ({get matches(){return reducedMotion;}});
+    w.Element.prototype.animate = function(frames, options) {
+      animations.push({node:this, frames, options});
+      return {cancel(){}};
+    };
+    d.querySelector('nav a[href="#ava"]').click();
+    await tick();
+    assert.equal(animations.length, 1);
+    assert(animations[0].node === d.querySelector('main'));
+    d.querySelector('.guide-question summary').click();
+    await tick();
+    assert(d.querySelector('details[open] .guide-reveal'));
+    assert.equal(animations.length, 1);
+    reducedMotion = true;
+    d.querySelector('nav a[href="#fies-prouni"]').click();
+    await tick();
+    assert.equal(animations.length, 1);
+  } finally { close(); }
+});
