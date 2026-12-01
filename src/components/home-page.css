@@ -144,6 +144,16 @@
   .app-home nav a { padding: 8px 5px; border: 0; border-inline-end: 1px solid #ffffff20; font-size: .8125rem; overflow-wrap: anywhere; }
   .app-home nav a:last-child { border-inline-end: 0; }
   .home, .kiosk .home { --home-icon-size: 30px; padding: 14px 78px 24px 14px; gap: 13px; }
+  .app-home:not(.kiosk) {
+    --home-launcher-space: calc(64px + max(12px, env(safe-area-inset-bottom)));
+    /* A rolagem termina acima do botão fixo, fora da área de toque dos cartões. */
+    min-height: 0;
+    height: calc(100vh - var(--home-launcher-space));
+    height: calc(100dvh - var(--home-launcher-space));
+    overflow-y: auto;
+  }
+  .app-home:not(.kiosk) .home { padding-inline: 16px; }
+  .app-home:not(.kiosk) > footer { padding-bottom: 16px; }
   .home-identity { align-self: flex-start; font-size: .875rem; }
   .home-identity img { width: 52px; }
   .home-intro { text-align: left; }
