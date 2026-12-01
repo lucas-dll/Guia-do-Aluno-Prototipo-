@@ -45,8 +45,17 @@ test('Navegação, AVA e programas com links diretos',async()=>{
 test('Chatbot: categorias, 35 respostas, feedback e sessão ao minimizar',async()=>{
  const {w,d,close}=await boot();try {
   d.querySelector('.chat-launcher').click();await tick();
-  for(const c of categories){button(d,c.name).click();await tick();assert.equal(d.querySelectorAll('.chat-categories .chat-options button').length,questions.filter(q=>q.categoryId===c.id).length+1);button(d,'Voltar às categorias').click();await tick();}
+  for(const c of categories){
+   button(d,c.name).click();await tick();
+   assert.equal(d.querySelectorAll('.chat-category-step .chat-options button').length,questions.filter(q=>q.categoryId===c.id).length);
+   assert.equal(d.querySelector('.chat-category-step .user-message').textContent,c.name);
+   assert.equal(d.querySelector('.chat-discovery'),null);
+   button(d,'Voltar à etapa anterior').click();await tick();
+  }
   button(d,'Financeiro').click();await tick();button(d,questions.find(q=>q.id==='fin-02').question).click();await tick();
+  assert.equal(d.querySelector('.chat-category-step'),null);
+  assert.equal(d.querySelector('.chat-discovery'),null);
+  assert(!d.querySelector('.chat-answer').textContent.includes(questions.find(q=>q.id==='fin-02').question));
   button(d,'Não, ainda preciso de ajuda.').click();await tick();
   assert(d.querySelector('.resolution a[href="https://aluno.ceuma.br/"]'));
   d.querySelector('[aria-label="Minimizar assistente"]').click();await tick();d.querySelector('.chat-launcher').click();await tick();
@@ -74,14 +83,16 @@ test('Quiosque: sem links externos, aviso, cancelamento e limpeza completa',asyn
 test('Pesquisa clicável, atalho de aba, nenhum resultado e feedback positivo opcional',async()=>{
  const {w,d,close}=await boot('?mode=test');try{
   d.querySelector('.chat-launcher').click();await tick();
-  const input=d.querySelector('#chat-search');
-  const type=async value=>{Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new w.Event('input',{bubbles:true}));await tick();};
+  const type=async value=>{const input=d.querySelector('#chat-search');Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new w.Event('input',{bubbles:true}));await tick();};
   await type('checkpoint');assert.match(d.querySelector('[aria-label="Resultados da pesquisa"]').textContent,/nota/);
   button(d.querySelector('[aria-label="Resultados da pesquisa"]'),questions.find(q=>q.id==='not-01').question).click();await tick();assert.equal(w.location.hash,'#chat/not-01');
   d.querySelector('.metrics-settings input').click();await tick();
   button(d.querySelector('.chat-answer'),'Sim, esclareceu.').click();await tick();
   assert.equal(JSON.parse(w.localStorage.getItem('ceuma-feedback-v2'))[0].id,'not-01');
   assert(!w.localStorage.getItem('ceuma-feedback-v2').includes('checkpoint'));
+  assert.equal(d.querySelector('#chat-search'),null);
+  button(d,'Voltar à etapa anterior').click();await tick();
+  assert.equal(d.querySelector('#chat-search').value,'checkpoint');
   await type('xyzzyq');assert.match(d.querySelector('[aria-label="Resultados da pesquisa"]').textContent,/Nenhum resultado/);
   await type('AVA');button(d,'Orientações do AVA').click();await tick();assert.equal(w.location.hash,'#ava');assert.equal(d.querySelector('#assistant').dataset.open,'false');
  }finally{close();}
@@ -89,16 +100,19 @@ test('Pesquisa clicável, atalho de aba, nenhum resultado e feedback positivo op
 
 test('QRs reais decodificados abrem o contexto em modo pessoal',async()=>{
  const {Resvg}=await import('@resvg/resvg-js');const {default:jsQR}=await import('jsqr');
- for(const path of ['chat/fin-02','ava/atividades-prazos','fies-prouni/prouni/pre-selecionado','campus/mapa/biblioteca']){
+ for(const path of ['','chat/fin-02','ava/atividades-prazos','fies-prouni/prouni/pre-selecionado','campus/mapa/biblioteca']){
   const {w,d,close}=await boot('?mode=kiosk#'+path);try {
-   const svg=d.querySelector(path.startsWith('chat')?'.chat-answer .context-qr svg':'.guide-content .context-qr svg');
+   const selector=path.startsWith('chat') ? '.chat-answer .context-qr svg'
+     : path ? '.guide-content .context-qr svg' : '.home-pocket svg';
+   for(let attempt=0; attempt<10 && !d.querySelector(selector); attempt++) await tick();
+   const svg=d.querySelector(selector);
    assert(svg,path);
    // No AVA há um QR por pergunta; selecionar o que pertence à pergunta aberta.
    const selected=path.startsWith('ava')||path.startsWith('fies')?d.querySelector('.guide-question[open] .context-qr svg'):svg;
    const rendered=new Resvg(new w.XMLSerializer().serializeToString(selected),{fitTo:{mode:'width',value:552}}).render();
    const decoded=jsQR(new Uint8ClampedArray(rendered.pixels),rendered.width,rendered.height);
-   assert(decoded,path);const url=new URL(decoded.data);assert.equal(url.hash,'#'+path);assert.equal(url.search,'');assert.notEqual(url.hostname,'localhost');
-   const fresh=await boot(url.hash);try {assert(!fresh.d.querySelector('.kiosk'));if(path.startsWith('chat'))assert(fresh.d.querySelector('.chat-answer'));else if(!path.startsWith('campus'))assert(fresh.d.querySelector('.guide-question[open]'));}finally{fresh.close();}
+   assert(decoded,path);const url=new URL(decoded.data);assert.equal(url.hash,path?'#'+path:'');assert.equal(url.search,'');assert.notEqual(url.hostname,'localhost');
+   const fresh=await boot(url.hash);try {assert(!fresh.d.querySelector('.kiosk'));if(path.startsWith('chat')) {for(let attempt=0; attempt<10 && !fresh.d.querySelector('.chat-answer'); attempt++) await tick();assert(fresh.d.querySelector('.chat-answer'));}else if(path && !path.startsWith('campus'))assert(fresh.d.querySelector('.guide-question[open]'));}finally{fresh.close();}
   }finally{close();}
  }
 });
@@ -109,12 +123,10 @@ test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
   const openQuestion=main.querySelector('details[open]');
   d.querySelector('.chat-launcher').click();await tick();
   const chatScroll=d.querySelector('.chat-scroll');
-  const rect=w.HTMLElement.prototype.getBoundingClientRect;
-  w.HTMLElement.prototype.getBoundingClientRect=function(){
-    if(this.matches('.chat-answer h3')) return {top:450-chatScroll.scrollTop};
-    if(this===chatScroll) return {top:80};
-    return rect.call(this);
-  };
+  Object.defineProperty(w.HTMLElement.prototype,'offsetTop',{
+    configurable:true,
+    get(){return this.matches('.chat-entry > .user-message') ? 370 : 0;},
+  });
   let ancestorScrolls=0;
   w.HTMLElement.prototype.scrollIntoView=()=>ancestorScrolls++;
   button(d,'Financeiro').click();await tick();
@@ -123,7 +135,7 @@ test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
   assert.equal(d.querySelector('main'),main);
   assert.equal(main.querySelector('details[open]'),openQuestion);
   assert.equal(ancestorScrolls,0);
-  assert.equal(d.activeElement,d.querySelector('.chat-answer h3'));
+  assert.equal(d.activeElement?.textContent,questions.find(q=>q.id==='fin-02').question);
   assert.equal(chatScroll.scrollTop,358);
   button(d,'Voltar à etapa anterior').click();await tick();
   assert.equal(d.activeElement.textContent,'Financeiro');
@@ -133,4 +145,80 @@ test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
   assert.equal(d.querySelector('main'),main);
   assert.equal(d.querySelectorAll('.chat-answer').length,1);
  }finally{close();}
+});
+
+test('A tela inicial oferece os quatro atalhos e reabre o mesmo assistente', async () => {
+  const {w, d, close} = await boot();
+  try {
+    assert.equal(d.querySelector('.home h1').textContent, 'Como podemos ajudar você?');
+    const expected = ['#ava', '#fies-prouni', '#campus'];
+    for (const href of expected) {
+      const card = d.querySelector(`.home-card[href="${href}"]`);
+      assert(card);
+      card.click();
+      await tick();
+      assert.equal(w.location.hash, href);
+      assert.equal(d.querySelector('nav [aria-current="page"]').getAttribute('href'), href);
+      d.querySelector('.back-link').click();
+      await tick();
+    }
+    const assistant = d.querySelector('#assistant');
+    const card = d.querySelector('button.home-card');
+    assert.equal(card.getAttribute('aria-controls'), assistant.id);
+    card.click();
+    await tick();
+    assert.equal(assistant.dataset.open, 'true');
+    assert.equal(d.querySelectorAll('.chat-category-button').length, 6);
+    assert(d.querySelector('#chat-search'));
+    button(d, 'Financeiro').click();
+    await tick();
+    button(d, questions.find(q => q.id === 'fin-02').question).click();
+    await tick();
+    d.querySelector('[aria-label="Fechar assistente"]').click();
+    await tick();
+    assert.equal(d.activeElement, card);
+    const answer = assistant.querySelector('.chat-answer');
+    assert(answer);
+    d.querySelector('.chat-launcher').click();
+    await tick();
+    assert.equal(assistant.querySelector('.chat-answer'), answer);
+    d.querySelector('[aria-label="Minimizar assistente"]').click();
+    await tick();
+    card.click();
+    await tick();
+    assert.equal(assistant.querySelector('.chat-answer'), answer);
+    assert.equal(d.querySelector('.chat-scroll').scrollTop, 0);
+    assert(d.querySelector('.home-pocket svg'));
+    assert(d.querySelector('.home-share button'));
+  } finally { close(); }
+});
+
+test('Abas usam o histórico da SPA e mantêm a conversa em memória', async () => {
+  const {w, d, close} = await boot('#chat/fin-02');
+  try {
+    const answer = d.querySelector('.chat-answer');
+    assert(answer);
+    const originalDocument = w.document;
+    const scrolls = [];
+    let nativeHashChanges = 0;
+    w.scrollTo = (...args) => scrolls.push(args);
+    w.addEventListener('hashchange', () => nativeHashChanges++);
+    for (const path of ['ava', 'fies-prouni', 'campus']) {
+      d.querySelector(`nav a[href="#${path}"]`).click();
+      await tick();
+      assert.equal(w.location.hash, '#' + path);
+      assert.equal(w.document, originalDocument);
+      assert.equal(d.querySelector('.chat-answer'), answer);
+      assert.equal(d.activeElement, d.querySelector('main h1'));
+    }
+    assert.equal(nativeHashChanges, 0);
+    assert.equal(scrolls.length, 3);
+    w.history.back();
+    await tick();
+    assert.equal(w.location.hash, '#fies-prouni');
+    w.history.forward();
+    await tick();
+    assert.equal(w.location.hash, '#campus');
+    assert.equal(d.querySelector('.chat-answer'), answer);
+  } finally { close(); }
 });

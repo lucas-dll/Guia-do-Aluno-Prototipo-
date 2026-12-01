@@ -24,7 +24,7 @@ function Topic({ title, children }) {
 export function AvaPage() {
   return (
     <div className="guide-content">
-      <p className="guide-intro">O AVA é a Sala de Aula Virtual do CEUMA, onde você encontra disciplinas, acompanha atividades e prazos, envia tarefas e consulta as notas disponíveis.</p>
+      <p className="guide-intro">O AVA é a Sala de Aula Virtual do CEUMA, onde você encontra disciplinas, acompanha atividades e prazos, envia tarefas e consulta as notas disponíveis. Selecione um assunto para começar.</p>
 
       <Topic title="Acesso e disciplinas">
         <Question id="acesso" title="Onde acesso o AVA do CEUMA?">

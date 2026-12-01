@@ -1,4 +1,4 @@
-# Guia do Aluno CEUMA V2.0 | Grupo M16
+# Guia do Aluno CEUMA V2.2 | Grupo M16
 
 ## Contexto e limites
 
@@ -12,7 +12,11 @@ O briefing V2.0 de 30/11/2026 substitui o escopo anterior. As três abas são, n
 
 Reaproveite src/main.jsx, GuidePages.jsx, styles.css, guide-pages.css e public/Logo-Ceuma.png. As extensões V2 estão em src/v2.css. Use azul #073D5B, #125775 e #39B8CD, fundo #F3F7F9 e texto #103E58. Prefira divisórias, foco visível, fonte legível, controles de 44px ou mais e quebra natural no celular.
 
-A página inicial preserva logo, título e QR geral. No celular pessoal, apresenta boas-vindas, atalhos e compartilhamento com alternativa para copiar o link. O Assistente CEUMA fica disponível em todas as páginas e se identifica como protótipo acadêmico do M16.
+Na avaliação exploratória da V2.1 com dois usuários, ambos avaliaram positivamente a proposta e um perguntou “E agora?” ao abrir a página inicial. A V2.2 prioriza a descoberta das ações. A nova tela de entrada ainda precisa ser validada com estudantes.
+
+A página inicial apresenta a logo original do CEUMA e o nome Guia do Aluno, seguidos do título “Como podemos ajudar você?” e quatro atalhos: AVA, FIES e ProUni, campus e assistente. O cartão do assistente abre a mesma conversa do botão flutuante e mostra as opções no início da janela. Preservar as três abas e o retorno ao início.
+
+Em telas largas e no quiosque, usar grade de duas colunas com alvos amplos. O QR geral fica abaixo da grade. No celular pessoal, empilhar os cartões e priorizar o compartilhamento com alternativa de copiar o link. Reservar espaço lateral para o botão flutuante onde houver risco de sobreposição. O Assistente CEUMA permanece acessível em todas as páginas.
 
 ## Assistente determinístico
 
@@ -60,7 +64,7 @@ Registro opcional, desligado por padrão, disponível nos controles de testes ac
 
 ## Verificação e entrega
 
-Executar npm run build e a suíte essencial npm test após mudanças relevantes. Cobrir base de 35 perguntas, busca, rotas, feedback, URLs e isolamento do quiosque. Evitar repetições sem mudança ou falha. Testes jsdom não comprovam layout ou teclado nativo. Conferir visualmente 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080 quando houver navegador. Informar honestamente os testes não realizados. Manter somente código, documentação e testes reutilizáveis; remover caches e auxiliares temporários.
+Executar npm run build e a suíte essencial npm test após mudanças relevantes. Cobrir os quatro atalhos e o assistente compartilhado, base de 35 perguntas, busca, rotas, feedback, QR geral e contextuais e isolamento do quiosque. Após a suíte automatizada, validar a primeira interação com estudantes sem instruções prévias. Evitar repetições sem mudança ou falha. Testes jsdom não comprovam layout ou teclado nativo. Conferir visualmente 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080 quando houver navegador. Informar honestamente os testes não realizados. Manter somente código, documentação e testes reutilizáveis; remover caches e auxiliares temporários.
 
 ## Aba AVA | respostas para o aluno
 

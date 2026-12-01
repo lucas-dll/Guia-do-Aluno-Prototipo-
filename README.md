@@ -1,8 +1,17 @@
-# Guia do Aluno CEUMA · V2.1 · Grupo M16
+# Guia do Aluno CEUMA · V2.2 · Grupo M16
 
 Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
-A versão 2.0 evolui o esboço existente: três abas (AVA, FIES/ProUni e campus), Assistente CEUMA com seis categorias e 35 situações, busca por palavras-chave e sinônimos, feedback opcional e continuidade no celular por QR Code. A aplicação não usa IA, backend ou banco remoto.
+Na avaliação exploratória da V2.1 com dois usuários, ambos avaliaram positivamente a proposta. Na primeira interação, um participante perguntou “E agora?”. A V2.2 reorganiza a entrada para deixar claro como começar. O teste com novos estudantes ainda está pendente.
+
+A página inicial apresenta a identidade do Guia, a pergunta “Como podemos ajudar você?” e quatro atalhos:
+
+- **Acessar e utilizar o AVA** abre a aba AVA.
+- **FIES e ProUni** abre a seleção de programas.
+- **Conhecer o campus** abre os espaços e serviços disponíveis.
+- **Esclarecer outras dúvidas** abre o Assistente CEUMA, com busca e seis categorias. O botão flutuante abre a mesma conversa.
+
+O celular pessoal usa uma coluna e dá prioridade aos atalhos e ao compartilhamento. No desktop e no quiosque, a grade usa duas colunas quando há espaço e o QR geral fica abaixo das ações, ao lado da instrução de continuidade.
 
 ## Executar no notebook
 
@@ -34,7 +43,7 @@ Sem URL configurada, o guia tenta usar o endereço da página atual, desde que s
 
 Se publicar em um subdiretório, informe o caminho completo em `VITE_GUIA_URL` e use a mesma base na compilação, por exemplo `npm run build -- --base=/guia/`. A URL compartilhada mantém o caminho-base e remove parâmetros de consulta, inclusive o modo quiosque.
 
-No celular pessoal, o destaque da tela inicial é a mensagem de boas-vindas com atalhos. Compartilhar usa a API nativa quando disponível, depois a área de transferência e, na falta dela, um campo para copiar manualmente.
+No celular pessoal, o QR geral dá lugar à ação de compartilhar. Compartilhar usa a API nativa quando disponível, depois a área de transferência e, na falta dela, um campo para copiar manualmente.
 
 ## Modo quiosque
 
@@ -60,7 +69,8 @@ Mantenha notebook ligado, sem suspensão, terminal aberto e aparelhos na mesma r
 
 ## Conteúdo e organização
 
-- `src/main.jsx`: tela inicial, três abas, sessão, preferências e aviso de inatividade.
+- `src/main.jsx`: navegação, sessão, preferências e aviso de inatividade.
+- `src/components/HomePage.jsx` e `home-page.css`: identidade, cartões, QR geral e compartilhamento responsivo.
 - `src/GuidePages.jsx`: conteúdo confirmado do AVA e fluxo FIES/ProUni, reaproveitando as listas expansíveis.
 - `src/components/Chatbot.jsx`: categorias, pesquisa, histórico em memória e respostas.
 - `src/components/Shared.jsx`: QR contextual, links oficiais, fontes, compartilhamento e feedback.
@@ -109,7 +119,7 @@ npm test
 
 Esse comando compila e executa a suíte essencial com Node e jsdom. Dependências de teste (`jsdom`, `jsqr`, `@resvg/resvg-js`) ficam em `devDependencies`; não integram o código entregue ao navegador.
 
-Verificado nesta implementação: compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
+Verificado na V2.2: os quatro atalhos, abertura do mesmo assistente pelo cartão e pelo botão flutuante, histórico preservado, retorno de foco e decodificação do QR geral. A suíte também verifica compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
 
 **Não executado:** inspeção visual real nas resoluções 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080, toque real, teclado virtual, leitor de tela, navegação nativa por Tab/Enter/Espaço e leitura física do QR por smartphone. O acesso ao navegador do ambiente estava indisponível. jsdom não faz layout; os estilos responsivos não substituem essas verificações. O teste de Escape foi realizado no DOM simulado.
 
@@ -136,4 +146,4 @@ npm install
 npm run dev
 ```
 
-Cada integrante deve usar uma branch e um pull request para suas alterações. Não versionar `.env.local`, credenciais, `node_modules`, caches ou `dist`. A cópia local de Lucas é independente: mudanças no GitHub não são baixadas automaticamente. A implementação V2.0 foi realizada localmente; não foi enviada nem publicada nesta etapa.
+Cada integrante deve usar uma branch e um pull request para suas alterações. Não versionar `.env.local`, credenciais, `node_modules`, caches ou `dist`. A cópia local de Lucas é independente: mudanças no GitHub não são baixadas automaticamente.
