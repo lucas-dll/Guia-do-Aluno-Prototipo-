@@ -41,8 +41,9 @@ function CategoryPrompt({name}) {
 
 const discovery = {kind:'discovery'};
 
-export default function Chatbot({route, navigate, ref}) {
-  const [open, setOpen] = useState(route.page === 'chat');
+export default function Chatbot({route,navigate,ref,embedded=false,onClose}) {
+  const [kioskOpen,setOpen] = useState(route.page === 'chat');
+  const open = embedded ? route.page === 'chat' : kioskOpen;
   const [turns, setTurns] = useState([]);
   const [step, setStep] = useState(discovery);
   const [query, setQuery] = useState('');
@@ -92,6 +93,10 @@ export default function Chatbot({route, navigate, ref}) {
   useImperativeHandle(ref, () => ({openFromHome:startDiscovery}));
 
   function close() {
+    if (embedded) {
+      onClose();
+      return;
+    }
     setOpen(false);
     const target = opener.current?.isConnected ? opener.current : launcher.current;
     target?.focus({preventScroll:true});
@@ -113,7 +118,7 @@ export default function Chatbot({route, navigate, ref}) {
     if (!open) return;
     if (!scroll.current?.contains(document.activeElement)) title.current?.focus({preventScroll:true});
     const escape = event => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         close();
       }
@@ -132,23 +137,26 @@ export default function Chatbot({route, navigate, ref}) {
     }
     container.scrollTop = Math.max(0, offset - 12);
     (message ?? title.current)?.focus({preventScroll:true});
-  }, [step]);
+  }, [step, open]);
 
   useEffect(()=>{
     const viewport=window.visualViewport;
-    if(!viewport) return;
+    if(!viewport || embedded) return;
     const resize = () => setViewportSize({height:viewport.height, bottom:Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop)});
     resize();viewport.addEventListener('resize',resize);viewport.addEventListener('scroll',resize);window.addEventListener('resize',resize);
     return ()=>{viewport.removeEventListener('resize',resize);viewport.removeEventListener('scroll',resize);window.removeEventListener('resize',resize);};
-  },[]);
+  },[embedded]);
   const results = step.kind === 'discovery' ? searchQuestions(query) : null;
   const selectedCategory = step.kind === 'category' ? categories.find(category => category.id === step.categoryId) : null;
   const activeAnswer = step.kind === 'answer' ? questions.find(question => question.id === step.id) : null;
   return <>
-    <button ref={launcher} className="chat-launcher" aria-label="Abrir Assistente CEUMA" aria-expanded={open} aria-controls="assistant" onClick={event=>{opener.current=event.currentTarget;setOpen(true);}}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg><span>Precisa de ajuda?</span></button>
-    <section inert={!open} aria-hidden={!open} id="assistant" className="chat-window" role="dialog" aria-labelledby="assistant-title" data-open={open} style={viewportSize?{'--chat-viewport-height':`${viewportSize.height}px`,'--chat-viewport-bottom':`${viewportSize.bottom}px`}:undefined}>
-      <header className="chat-header"><div><h2 id="assistant-title" tabIndex={-1} ref={title}>Assistente CEUMA</h2><p>Guia do Aluno · Grupo M16</p></div><div className="chat-controls"><button aria-label="Minimizar assistente" onClick={close}>−</button><button aria-label="Fechar assistente" onClick={close}>×</button></div></header>
-      <div className="chat-toolbar">{step.kind !== 'discovery' && <button onClick={goBack}>Voltar à etapa anterior</button>}<button onClick={restart}>Reiniciar atendimento</button></div>
+    {!embedded && <button ref={launcher} className="chat-launcher" aria-label="Abrir Assistente CEUMA" aria-expanded={open} aria-controls="assistant" onClick={event=>{opener.current=event.currentTarget;setOpen(true);}}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg><span>Precisa de ajuda?</span></button>}
+    <section hidden={embedded && !open} inert={!open} aria-hidden={!open} id="assistant" className={embedded?'rc-guided':'chat-window'} role={embedded?'region':'dialog'} aria-labelledby="assistant-title" data-open={open} style={viewportSize?{'--chat-viewport-height':`${viewportSize.height}px`,'--chat-viewport-bottom':`${viewportSize.bottom}px`}:undefined}>
+      <header className="chat-header"><div><h2 id="assistant-title" tabIndex={-1} ref={title}>{embedded?'Orientações guiadas':'Assistente CEUMA'}</h2><p>Guia do Aluno · Grupo M16</p></div><div className="chat-controls">{embedded ? <button className="rc-guided-back" onClick={close}>Voltar à conversa</button> : <><button aria-label="Minimizar assistente" onClick={close}>−</button><button aria-label="Fechar assistente" onClick={close}>×</button></>}</div></header>
+      <div className="chat-toolbar">
+        {step.kind !== 'discovery' && <button onClick={goBack}>Voltar à etapa anterior</button>}
+        <button onClick={restart}>Reiniciar atendimento</button>
+      </div>
       <div className="chat-scroll" ref={scroll}>
         <p className="sr-only" aria-live="polite" aria-atomic="true">{activeAnswer?.summary}</p>
         <div className="chat-message assistant-message">
@@ -165,7 +173,7 @@ export default function Chatbot({route, navigate, ref}) {
             <p className="guide-note">Use palavras-chave. Não informe dados pessoais.</p>
             {query.trim() && <div className="chat-options" aria-label="Resultados da pesquisa">
               <p role="status">{results.questions.length + results.shortcuts.length ? 'Escolha uma das orientações encontradas:' : 'Nenhum resultado encontrado. Tente outras palavras ou escolha uma categoria.'}</p>
-              {results.shortcuts.map(shortcut => <button key={shortcut.path} onClick={() => {navigate(shortcut.path);close();}}>{shortcut.title}</button>)}
+              {results.shortcuts.map(shortcut => <button key={shortcut.path} onClick={() => {navigate(shortcut.path);if (!embedded) close();}}>{shortcut.title}</button>)}
               {results.questions.map(question => <button key={question.id} onClick={() => choose(question.id)}>{question.question}</button>)}
             </div>}
           </div>

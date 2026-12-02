@@ -1,0 +1,5062 @@
+{
+  "schemaVersion": "1.0",
+  "project": "Guia do Aluno CEUMA — M16",
+  "version": "V3.0 Beta — curadoria candidata, calendários 2026 e 2027",
+  "reviewDate": "2026-12-02",
+  "policies": {
+    "purpose": "Base curada candidata à V3.0 Beta, não integrada nem homologada. Registros são trechos de conhecimento, não respostas fixas.",
+    "retrieval": "Indexar somente records. Aplicar filtros de modalidade, ano/semestre e status antes de ranquear. Tratar sources e excludedNotes como metadados, não como texto de resposta. Priorizar norma específica sobre FAQ, preservando as 35 orientações legadas onde não conflitam. Recuperar poucos trechos relevantes; manter contexto recente, sobretudo perguntas elípticas. Não misturar datas de anos diferentes.",
+    "statusRules": {
+      "orientacao_documentada": "Pode orientar com fonte; não implica confirmação de fluxo autenticado ou de regras variáveis.",
+      "norma_documentada": "Atribuir à norma, respeitar modalidade e exceções; confirmar alterações se necessário.",
+      "pagina_verificada": "Página pública acessível, não implica validação após login.",
+      "confirmar_edital_ou_contrato": "Não afirmar elegibilidade, benefício, valores ou prazos como garantidos; remeter a edital/contrato.",
+      "confirmar_procedimento": "Não tratar como fluxo obrigatório sem confirmar.",
+      "confirmar_vigencia": "Apresentar como regra do documento datado, não como certeza vigente.",
+      "data_prevista": "Só usar para ano e semestre corretos; informar data prevista e fonte sujeita a alterações."
+    },
+    "privacy": "Não pedir CPF, senha, matrícula, comprovantes, dados bancários ou de saúde pelo chat. Encaminhar para canais oficiais. Não transmitir documentos pessoais à API.",
+    "sourcePolicy": "Exibir links de fontes permitidos pelo servidor; não gerar URLs. Identificar ausência de evidência e solicitar modalidade/período se necessário. Não apresentar documentação histórica como atual.",
+    "calendarPolicy": {
+      "timezone": "America/Fortaleza",
+      "supportedYears": [
+        2026,
+        2027
+      ],
+      "implementation": "Regras propostas para aplicação determinística no servidor antes do ranqueamento; não são código executado.",
+      "rules": [
+        "Ano e semestre explícitos na pergunta prevalecem; preservar referência explícita do histórico em perguntas complementares, exceto se o aluno mudar de período. Se houver conflito, perguntar.",
+        "Sem ano explícito, resolver este ano, ano que vem e próximo semestre usando data atual do servidor no fuso America/Fortaleza; se a intenção ou período for ambíguo, pedir esclarecimento.",
+        "Filtrar registros de calendário por ano e, quando identificado, semestre antes de ranquear. Se apenas ano estiver claro e houver múltiplos eventos, perguntar o semestre ou apresentar datas separadas e rotuladas.",
+        "Para comparação entre anos, recuperar cada ano separadamente e rotular ano/semestre em cada resposta.",
+        "Não usar registros de outros anos como fallback; se não houver evento no período solicitado, informar ausência e encaminhar ao calendário oficial. Nunca extrapolar datas.",
+        "Para próxima ocorrência, considerar somente eventos do período solicitado cujo término não tenha passado; não trocar de ano silenciosamente. Para perguntas históricas, permitir datas passadas com identificação do ano.",
+        "Distinguir início do semestre de início das aulas, veteranos de calouros, formação, modalidades, campus e tipo de avaliação; não generalizar eventos específicos.",
+        "Exibir datas completas, fonte e página. Indicar que são datas previstas no PDF recebido, sujeitas a alterações; a versão mais recente ainda não foi confirmada.",
+        "Validar datas geradas contra os registros selecionados; preferir formatação determinística pelo backend para respostas de calendário. Não usar datas de texto livre do modelo sem validação.",
+        "Não interpretar prazo de entrega de diário como garantia de publicação de notas. Não transformar intervalo editorial ou erro tipográfico em fato confirmado."
+      ]
+    }
+  },
+  "sources": {
+    "faq": {
+      "title": "FAQ institucional da Universidade CEUMA",
+      "url": "https://www.extranet.ceuma.br/novoportal/universidade/perguntas-frequentes",
+      "date": null,
+      "status": "publicacao_localizada",
+      "scope": "Universidade CEUMA",
+      "note": "Texto fornecido pelo usuário; página pública localizada em 02/12/2026. Sem data geral de revisão. Conferir regras variáveis e modalidades."
+    },
+    "cepe182": {
+      "title": "Resolução CEPE nº 182/2023 — Sistema de Avaliação presencial",
+      "url": "https://www.extranet.ceuma.br/novoportal/graduacao/condicoes-oferta-curso",
+      "date": "2023-11-30",
+      "status": "norma_listada",
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "note": "PDF fornecido, 18 páginas; listado no portal institucional em 02/12/2026. Não foi confirmada ausência de alterações posteriores."
+    },
+    "cepe015": {
+      "title": "Resolução CEPE nº 015/2023 — Extraordinário aproveitamento",
+      "url": "https://www.extranet.ceuma.br/novoportal/graduacao/condicoes-oferta-curso",
+      "date": "2023-01-31",
+      "status": "vigencia_a_confirmar",
+      "scope": "Graduação presencial e EaD",
+      "note": "PDF de 3 páginas fornecido. Regras devem ser apresentadas como previstas na resolução de 2023, sujeitas a confirmação."
+    },
+    "cal2027": {
+      "title": "Calendário Acadêmico CEUMA 2027",
+      "url": "https://comunicar.ceuma.br/calendarioacademico/",
+      "date": null,
+      "status": "versao_a_confirmar",
+      "scope": "2027.1 e 2027.2",
+      "note": "PDF de 13 páginas fornecido; datas previstas, publicação da versão exata não confirmada; não usar para 2026 ou outros anos."
+    },
+    "prouni2024": {
+      "title": "Manual do Aluno ProUni",
+      "url": null,
+      "date": "2024",
+      "status": "historico",
+      "scope": "Processo seletivo 2024",
+      "note": "PDF em imagem; datas explicitamente de 2024. Fluxo de comprovação online e matrícula presencial não deve ser generalizado."
+    },
+    "reg2000": {
+      "title": "Regimento Geral UNICEUMA",
+      "url": null,
+      "date": "2000-09-28",
+      "status": "historico",
+      "scope": "Centro Universitário do Maranhão em 2000",
+      "note": "Vigência não confirmada, não fornecer como norma atual."
+    },
+    "ceupi2016": {
+      "title": "Guia Acadêmico CEUPI 2016.2",
+      "url": null,
+      "date": "2016",
+      "status": "excluido_escopo",
+      "scope": "Faculdade CEUPI, Teresina, Engenharia Civil e Elétrica",
+      "note": "Outra instituição do grupo. Não indexar."
+    },
+    "ingresso": {
+      "title": "Formas de ingresso — texto institucional fornecido",
+      "url": "https://www.extranet.ceuma.br/novoportal/universidade/ingresso",
+      "date": null,
+      "status": "parcial",
+      "scope": "CEUMA",
+      "note": "Página institucional localizada em 02/12/2026 e consistente com texto fornecido. Critérios federais e procedimentos antigos não indexados; consultar edital atual."
+    },
+    "ava_resumo": {
+      "title": "Resumo do AVA gerado pelo Google, fornecido pelo usuário",
+      "url": null,
+      "date": null,
+      "status": "nao_autoritativo",
+      "scope": "AVA",
+      "note": "Não usar como fonte normativa; validar afirmações nos links institucionais."
+    },
+    "ava_oficial": {
+      "title": "Ambientes AVA — Acessos Rápidos CEUMA",
+      "url": "https://aluno.ceuma.br/ambientes-ava.html",
+      "date": null,
+      "status": "pagina_verificada",
+      "scope": "AVA por modalidade",
+      "note": "Página pública verificada em 02/12/2026. Não confirma fluxo após login."
+    },
+    "quick": {
+      "title": "Acessos Rápidos CEUMA",
+      "url": "https://aluno.ceuma.br/",
+      "date": null,
+      "status": "pagina_verificada",
+      "scope": "CEUMA",
+      "note": "Página pública verificada em 02/12/2026: Área do Aluno, Ambientes AVA, Rematrícula, Agendamento, Biblioteca, Boleto, Institucional, WhatsApp e App Ceuma. Não comprova fluxos autenticados."
+    },
+    "mec_prouni": {
+      "title": "MEC — ProUni",
+      "url": "https://acessounico.mec.gov.br/prouni",
+      "date": null,
+      "status": "referencia_oficial",
+      "scope": "Programa federal",
+      "note": "Consultar edital vigente. Referência complementar: https://www.gov.br/pt-br/servicos/obter-bolsa-de-estudo-do-prouni"
+    },
+    "mec_fies": {
+      "title": "MEC — FIES",
+      "url": "https://acessounico.mec.gov.br/fies",
+      "date": null,
+      "status": "referencia_oficial",
+      "scope": "Programa federal",
+      "note": "Consultar edital e contrato vigentes. Referência complementar: https://www.gov.br/pt-br/servicos/obter-financiamento-do-fies"
+    },
+    "ava_tutorial2021": {
+      "title": "Tutorial Moodle — estudante de disciplinas presenciais",
+      "url": "https://www.extranet.ceuma.br/ceuma-wordpress/wp-content/uploads/2021/02/Tutorial-estudante-disciplinas-no-AVA.pdf",
+      "date": "2021",
+      "status": "interface_antiga",
+      "scope": "Disciplinas presenciais",
+      "note": "Texto do tutorial oficial recuperado em 02/12/2026. Capturas de tela não puderam ser verificadas externamente. Usar apenas conceitos de navegação, não credenciais padrão, endereço legado ou garantia de interface idêntica."
+    },
+    "cal2026": {
+      "title": "Calendário Acadêmico CEUMA 2026",
+      "url": "https://comunicar.ceuma.br/calendarioacademico/",
+      "date": null,
+      "status": "versao_a_confirmar",
+      "scope": "2026.1 e 2026.2",
+      "note": "PDF fornecido pelo usuário, 13 páginas. Metadados de criação de 10/10/2025; não comprovam publicação nem atualizações. A p. 13 repete o evento de avaliações de 26/11 a 02/12 com erro de ano (2025.2); p. 12 identifica 2026.2. A p. 8 cita 30/07 e 01/08 para Encontro de Educadores e p. 9 indica intervalo; não inferir evento em 31/07. Link aponta ao calendário institucional, não à versão exata do PDF."
+    }
+  },
+  "records": [
+    {
+      "id": "kb-001",
+      "category": "financeiro",
+      "title": "Emissão de boleto e segunda via",
+      "keywords": [
+        "boleto",
+        "segunda via",
+        "mensalidade",
+        "imprimir boleto"
+      ],
+      "content": "O FAQ orienta emitir o boleto pelo Portal do Aluno no site institucional ou pela Central de Atendimento. Nos Acessos Rápidos do CEUMA, existe o atalho Boleto. Confira vencimento, valor e beneficiário no documento antes de pagar.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "112–113"
+        },
+        {
+          "sourceId": "quick",
+          "locator": "Atalho Boleto"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-002",
+      "category": "financeiro",
+      "title": "Vencimento e desconto",
+      "keywords": [
+        "vencimento",
+        "quinto dia útil",
+        "desconto",
+        "atraso"
+      ],
+      "content": "Segundo o FAQ, os boletos vencem no quinto dia útil do mês, sem alteração individual da data, e o atraso pode reduzir o desconto. Confirme a data e as condições no boleto e contrato atual; não prometer percentual de desconto.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "110–117"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-003",
+      "category": "financeiro",
+      "title": "Valor incorreto",
+      "keywords": [
+        "boleto errado",
+        "cobrança indevida",
+        "valor divergente"
+      ],
+      "content": "Sinalize a divergência à Central de Atendimento antes do pagamento. Não é possível determinar o valor devido pelo chatbot.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "118–119"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-004",
+      "category": "financeiro",
+      "title": "Ressarcimento de pagamento duplicado ou superior",
+      "keywords": [
+        "ressarcimento",
+        "reembolso",
+        "pagamento duplicado",
+        "paguei duas vezes"
+      ],
+      "content": "O FAQ orienta abrir requerimento de ressarcimento pelo Portal do Aluno, anexando comprovante e, se houver pagamento em conta, os dados bancários em nome do contratante. Envie esses dados somente ao canal oficial, nunca ao chat.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "120–123"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-005",
+      "category": "financeiro",
+      "title": "Pagamento por cartão com erro",
+      "keywords": [
+        "cartão de crédito",
+        "pagamento recusado",
+        "bloqueio"
+      ],
+      "content": "Procure a Central de Atendimento para verificar eventual bloqueio.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "124–125"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-006",
+      "category": "financeiro",
+      "title": "Alteração de contratante",
+      "keywords": [
+        "trocar contratante",
+        "responsável financeiro"
+      ],
+      "content": "O FAQ informa RG, CPF, comprovante de endereço atualizado e comprovantes de renda dos últimos três meses do novo contratante. Confirme o procedimento com a Central e envie documentos apenas pelo canal oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "128–129"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-007",
+      "category": "financeiro",
+      "title": "Pagamento não compensado",
+      "keywords": [
+        "paguei e não baixou",
+        "pagamento pendente",
+        "regularização financeira"
+      ],
+      "content": "Abra requerimento de regularização financeira e anexe o comprovante de pagamento no canal oficial. Não envie comprovantes ao chatbot.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "130–131"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-008",
+      "category": "financeiro",
+      "title": "Declaração de imposto de renda",
+      "keywords": [
+        "imposto de renda",
+        "IR",
+        "declaração anual"
+      ],
+      "content": "A declaração pode ser retirada na Área do Aluno, via portal.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "144–145"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-009",
+      "category": "financeiro",
+      "title": "Mensalidade móvel",
+      "keywords": [
+        "mensalidade móvel",
+        "segunda mensalidade"
+      ],
+      "content": "O FAQ descreve a mensalidade móvel como deslocamento da segunda mensalidade próxima à matrícula para pagamento até o último mês subsequente. Confirme aplicação ao contrato específico.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "146–147"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-010",
+      "category": "documentos",
+      "title": "Certidão específica",
+      "keywords": [
+        "certidão específica",
+        "certidão de conclusão",
+        "diploma"
+      ],
+      "content": "Documento fornecido enquanto o diploma está em confecção; o FAQ indica substituição temporária por 90 dias. Confirme aceitação pelo destinatário e validade com a instituição.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "219–222"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-011",
+      "category": "documentos",
+      "title": "Recebimento de diploma",
+      "keywords": [
+        "diploma digital",
+        "formatura",
+        "prazo diploma"
+      ],
+      "content": "O FAQ informa recebimento via e-mail e prazo de até 120 dias após o prazo de solicitação. Não calcular prazo individual sem confirmação institucional.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "223–226"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-012",
+      "category": "documentos",
+      "title": "Carteira de acesso",
+      "keywords": [
+        "carteirinha",
+        "cartão acesso",
+        "posso ajudar"
+      ],
+      "content": "O FAQ orienta retirada no balcão do serviço Posso Ajudar. Confirme unidade e disponibilidade.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "228–229"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-013",
+      "category": "documentos",
+      "title": "Programa de disciplinas cursadas",
+      "keywords": [
+        "ementa",
+        "programa de disciplinas",
+        "conteúdo programático"
+      ],
+      "content": "São as ementas referentes ao conteúdo programático das disciplinas cursadas e aprovadas durante a graduação.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "230–231"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-014",
+      "category": "documentos",
+      "title": "Histórico escolar",
+      "keywords": [
+        "histórico acadêmico",
+        "histórico escolar",
+        "relatórios"
+      ],
+      "content": "Solicite pelo Portal do Aluno; o FAQ indica disponibilidade na aba Relatórios e uma via gratuita por semestre.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "232–237"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-015",
+      "category": "documentos",
+      "title": "Declarações e gratuidade",
+      "keywords": [
+        "declarações diversas",
+        "taxa documento",
+        "segunda via",
+        "requerimento"
+      ],
+      "content": "Solicite pelo Portal do Aluno, justificando o pedido. O FAQ informa primeira emissão gratuita de histórico, declarações, diplomas e plano de ensino; a repetição do mesmo serviço no semestre pode ser cobrada. Confirme valores atuais.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "238–241"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-016",
+      "category": "documentos",
+      "title": "Requerimento de estágio",
+      "keywords": [
+        "estágio",
+        "requerimento de estágio"
+      ],
+      "content": "O FAQ descreve requerimento com documentação obrigatória, incluindo datas de início e fim. Confirme demais documentos com o setor responsável.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "242–243"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-017",
+      "category": "documentos",
+      "title": "Declaração de situação acadêmica",
+      "keywords": [
+        "declaração matrícula",
+        "declaração situação acadêmica",
+        "vínculo"
+      ],
+      "content": "Documento que informa se o aluno está matriculado, trancado ou em outra situação acadêmica. Serviço disponível pelo Portal do Aluno.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "244–247"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-018",
+      "category": "matricula",
+      "title": "Trancamento e desistência",
+      "keywords": [
+        "trancar curso",
+        "cancelar matrícula",
+        "desistência",
+        "abandono"
+      ],
+      "content": "O FAQ distingue trancamento (interromper estudos mantendo vínculo) de desistência (desvinculação). Orienta o contratante a procurar a Central com documento. Há referências inconsistentes de número/ano do Regimento no FAQ; não afirmar prazo nem elegibilidade individual sem confirmar norma vigente.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "132–143;317–333"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-019",
+      "category": "matricula",
+      "title": "Transferência interna e externa",
+      "keywords": [
+        "transferência",
+        "trocar curso",
+        "mudar faculdade"
+      ],
+      "content": "A transferência externa depende de edital e é gerenciada pelo Setor de Matrícula; coordenação analisa disciplinas. O FAQ orienta novo processo seletivo para mudar de curso. Confirme regra do edital, especialmente Medicina.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "149–166"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-020",
+      "category": "matricula",
+      "title": "Documentos para transferência externa",
+      "keywords": [
+        "documentos transferência",
+        "transferir",
+        "enade"
+      ],
+      "content": "O FAQ lista declaração de situação acadêmica, reconhecimento de curso, ENADE, histórico escolar e programa de disciplinas cursadas. Edital do processo prevalece para requisitos.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "165–166"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-021",
+      "category": "matricula",
+      "title": "Nome ausente na frequência",
+      "keywords": [
+        "nome não consta",
+        "lista frequência",
+        "boletim não gerado"
+      ],
+      "content": "O FAQ aponta boletim ainda não gerado, falta de matrícula/rematrícula ou regime de dependência como possíveis causas. Confirme vínculo no Portal e com a coordenação.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "313–314"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-022",
+      "category": "atividades-complementares",
+      "title": "O que são atividades complementares",
+      "keywords": [
+        "atividade complementar",
+        "horas extras",
+        "certificado"
+      ],
+      "content": "Atividades adequadas à formação acadêmica e ao desenvolvimento pessoal e profissional, fora das práticas regulares das disciplinas.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "168–169"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-023",
+      "category": "atividades-complementares",
+      "title": "Carga horária e tipos de atividades complementares",
+      "keywords": [
+        "quantas horas",
+        "curso online",
+        "certificado",
+        "extensão",
+        "pesquisa",
+        "monitoria"
+      ],
+      "content": "O FAQ remete à Resolução CEPE 130/2022 e às normas específicas de cada curso. As categorias incluem ensino, pesquisa, extensão e representação estudantil. Consulte coordenação para carga horária e aceitação de cada atividade.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "170–175"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-024",
+      "category": "atividades-complementares",
+      "title": "Registrar atividades complementares",
+      "keywords": [
+        "enviar certificado",
+        "depositar horas",
+        "horas deferidas"
+      ],
+      "content": "Aluno regularmente matriculado deve anexar comprovantes pelo Portal dentro do prazo do calendário. A carga deferida segue a norma do curso, podendo ser menor que a indicada no certificado.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "176–179"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-025",
+      "category": "dependencia",
+      "title": "Dependência e adaptação",
+      "keywords": [
+        "reprovação",
+        "dependência",
+        "adaptação",
+        "disciplina pendente"
+      ],
+      "content": "Dependência decorre de reprovação; adaptação pode ser disciplina em aberto por transferência ou mudança curricular. Solicitação por Central, aplicativo institucional ou Portal; matrícula depende de análise da coordenação, disponibilidade e compatibilidade de horário.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "181–184"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-026",
+      "category": "dependencia",
+      "title": "Regime especial e retenção",
+      "keywords": [
+        "retido",
+        "seis disciplinas",
+        "regime especial",
+        "ascender"
+      ],
+      "content": "O FAQ orienta definir disciplinas, turmas e horários com coordenação e solicitar pelo Portal. Para FIES, confirme aditivo e procedimento com a Central. Aplicar critérios de ascensão conforme a norma específica da modalidade.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "185–190;195–196"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-027",
+      "category": "dependencia",
+      "title": "Dependência em outro campus",
+      "keywords": [
+        "dependência outro campus",
+        "outra unidade"
+      ],
+      "content": "O FAQ admite solicitar dependência em outra unidade, por Central, aplicativo ou Portal; deferimento depende de vaga e análise.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "191–192"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-028",
+      "category": "dependencia",
+      "title": "Disciplina cursada aparece a cursar",
+      "keywords": [
+        "histórico errado",
+        "disciplina sumiu",
+        "a cursar"
+      ],
+      "content": "Pode ocorrer após mudança de grade ou código da disciplina. Procure a coordenação.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "193–194"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-029",
+      "category": "dependencia",
+      "title": "Disciplina de período posterior",
+      "keywords": [
+        "adiantar disciplina",
+        "matéria futura"
+      ],
+      "content": "O FAQ informa que esse requerimento se limita a disciplinas em dependência ou adaptação. Não confundir com extraordinário aproveitamento.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "197–198"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-030",
+      "category": "aproveitamento",
+      "title": "Solicitar aproveitamento convencional",
+      "keywords": [
+        "aproveitamento de estudos",
+        "dispensa",
+        "isenção",
+        "ementa"
+      ],
+      "content": "Segundo o FAQ, citando CEPE 258/2022, aluno matriculado pode solicitar pela Central ou canais digitais/Portal. Apresente histórico ou certidão autenticada, plano/programa da disciplina autenticado e reconhecimento do curso quando aplicável. Documentos digitais devem permitir verificação de autenticidade ou ser digitalizações autenticadas e legíveis.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "200–205;216–217"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-031",
+      "category": "aproveitamento",
+      "title": "Equivalência de disciplinas",
+      "keywords": [
+        "equivalência",
+        "75%",
+        "carga horária",
+        "conteúdo"
+      ],
+      "content": "Segundo CEPE 258/2022 citada no FAQ, a equivalência mínima é de 75% da carga horária e conteúdo; a coordenação avalia conteúdo, não apenas nome. Pode considerar conjunto de disciplinas. Não garantir deferimento.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "206–215"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-032",
+      "category": "aproveitamento",
+      "title": "Disciplina isolada de outra instituição",
+      "keywords": [
+        "disciplina isolada",
+        "aproveitar disciplina externa"
+      ],
+      "content": "O FAQ prevê aproveitamento excepcional sujeito a autorização prévia da coordenação, até 5% da carga total e uma disciplina por semestre, para adaptação ou dependência; não inclui estágio supervisionado ou TCC. Conferir norma aplicável antes de solicitar.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "213"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-033",
+      "category": "notas-e-faltas",
+      "title": "Avaliações regimentais e substitutiva",
+      "keywords": [
+        "prova",
+        "regimental",
+        "substitutiva",
+        "segunda chamada"
+      ],
+      "content": "Disciplinas presenciais em geral têm duas avaliações bimestrais e uma substitutiva; há exceções para disciplinas semipresenciais, práticas, extensionistas, estágios e TCC. Na regra geral, a substitutiva pode substituir a menor média bimestral completa se for vantajosa; se não melhorar a média, mantém-se a situação anterior. É uma por disciplina por semestre e abrange conteúdo ministrado no semestre, conforme art. 13.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 10–13, pp. 3–4"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-034",
+      "category": "notas-e-faltas",
+      "title": "Melhorar nota com substitutiva",
+      "keywords": [
+        "melhorar média",
+        "perdi prova",
+        "nota baixa",
+        "substitutiva"
+      ],
+      "content": "A substitutiva é prevista para ausência em regimental, média insuficiente ou aluno insatisfeito com a média (neste último caso deve avisar ao docente). Substitui apenas a menor média bimestral completa, se vantajosa, observadas as particularidades da disciplina.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "art. 13 §§ 1–7, p. 4"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-035",
+      "category": "notas-e-faltas",
+      "title": "Composição e arredondamento de notas",
+      "keywords": [
+        "média",
+        "trabalho",
+        "arredondamento",
+        "nota bimestral"
+      ],
+      "content": "A nota do bimestre pode ser da regimental ou média com atividades, conforme metodologia; em semipresenciais pode considerar atividades AVA. Art. 25 descreve arredondamento em intervalos de 0,5 quando se apura a média bimestral com trabalhos: fração até 0,24 para baixo, 0,25–0,74 para 0,5 e a partir de 0,75 para o inteiro seguinte.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 23–25, pp. 8–9"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-036",
+      "category": "notas-e-faltas",
+      "title": "Critérios de aprovação",
+      "keywords": [
+        "passar",
+        "aprovação",
+        "média 7",
+        "75% frequência",
+        "faltas"
+      ],
+      "content": "Em disciplinas teóricas e teórico-práticas, frequência mínima de 75% e média igual ou superior a 7,0. O art. 27, III (p. 9), define a média aritmética das duas médias bimestrais ou após a substitutiva, quando aplicável: (N1 + N2) / 2. Na regra geral, se a substitutiva substituir a menor média bimestral, a nota necessária para média 7,0 é 14 menos a maior média bimestral. O cálculo usa médias bimestrais completas. Disciplina prática, curricularização da extensão e estágio obrigatório exigem frequência integral. Disciplinas teóricas semipresenciais têm exceção de controle de frequência em encontros presenciais; sua aprovação se refere à nota da única regimental ou substitutiva. Medicina tem regras específicas.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 26–28, pp. 9–10; art. 27, III, p. 9"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-037",
+      "category": "notas-e-faltas",
+      "title": "Regras de realização da prova",
+      "keywords": [
+        "atraso prova",
+        "caneta",
+        "tempo de prova"
+      ],
+      "content": "A resolução indica tolerância de 15 minutos de atraso, permanência mínima de 30 minutos, uso de caneta esferográfica transparente preta ou azul e tempo mínimo de aplicação de 100 minutos, com possibilidade de tempo maior a critério docente conforme art. 39.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "art. 18, pp. 5–6; art. 39, p. 13"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-038",
+      "category": "notas-e-faltas",
+      "title": "Retificação de nota",
+      "keywords": [
+        "nota errada",
+        "sistema diferente",
+        "retificação"
+      ],
+      "content": "Solicite retificação quando a nota digitada divergir da prova e do diário. Anexe prova original e trabalhos, se houver. Consulte Portal/Central e calendário aplicável.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "art. 33 I, pp. 10–11"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-039",
+      "category": "notas-e-faltas",
+      "title": "Registro de nota",
+      "keywords": [
+        "nota ausente",
+        "nota não lançada",
+        "registro"
+      ],
+      "content": "Solicite registro quando a nota não consta no diário. Anexe prova original e trabalhos, se houver. Consulte calendário e canal institucional.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "art. 33 II, p. 11"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-040",
+      "category": "notas-e-faltas",
+      "title": "Revisão de nota",
+      "keywords": [
+        "revisão",
+        "discordo da correção",
+        "questão errada"
+      ],
+      "content": "Quando discordar da correção de uma ou mais questões, solicite revisão com prova original e trabalhos, se houver; apresente exposição de motivos identificando questões e fundamentação teórica.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "art. 33 III, p. 11"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-041",
+      "category": "notas-e-faltas",
+      "title": "Retificação de faltas",
+      "keywords": [
+        "falta errada",
+        "presença",
+        "frequência divergente"
+      ],
+      "content": "Solicite retificação de faltas com fundamentação e evidências se discordar do registro docente.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "art. 33 IV, p. 11"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-042",
+      "category": "notas-e-faltas",
+      "title": "Recurso ao Colegiado e CEPE",
+      "keywords": [
+        "recurso",
+        "indeferido",
+        "colegiado",
+        "CEPE"
+      ],
+      "content": "Se discordar de decisão, apresente motivos ao Colegiado em até 10 dias consecutivos do indeferimento. CEPE analisa eventual transgressão de norma após Colegiado, em até 10 dias consecutivos da decisão deste; não é instância de revisão de conteúdo, notas ou faltas.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 33 V–VI, 34–35, pp. 11–12"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-043",
+      "category": "notas-e-faltas",
+      "title": "Canal e prazos de requerimentos",
+      "keywords": [
+        "protocolo",
+        "prazo revisão",
+        "onde pedir",
+        "central"
+      ],
+      "content": "Requerimentos específicos são protocolados na Central; consultar Portal para disponibilidade presencial ou online. Registro, revisão e retificação de notas/faltas seguem calendário vigente. Para disciplinas semipresenciais, coordenação do semipresencial fornece tela do AVA à coordenação de curso.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 34–35, pp. 11–12"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-044",
+      "category": "notas-e-faltas",
+      "title": "Ascensão de período e regime especial",
+      "keywords": [
+        "quantas reprovações",
+        "retido",
+        "5 pendências",
+        "6 pendências"
+      ],
+      "content": "Para ascender de período, aprovar ao menos duas disciplinas do período e não ultrapassar cinco pendências totais (dependências e adaptações). Ao ultrapassar cinco, não ascende e deve formalizar disciplinas pendentes via enquadramento em regime especial pelo Portal, sujeito a análise. Após sair da margem de seis pendências, rematrícula vincula ao período em que ficou retido, conforme art. 38.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 36–38, pp. 12–13"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-045",
+      "category": "notas-e-faltas",
+      "title": "Acessibilidade nas avaliações",
+      "keywords": [
+        "NADD",
+        "acessibilidade",
+        "tempo adicional",
+        "deficiência"
+      ],
+      "content": "NADD emite parecer para adaptações pedagógicas conforme necessidade, como recursos acessíveis, Libras, transcrição e tempo ampliado; discentes com necessidade comprovada podem realizar avaliações em espaços reservados. Procure NADD e coordenação.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe182",
+          "locator": "arts. 31–32, p. 10"
+        }
+      ],
+      "scope": "Graduação presencial; Medicina tem normas específicas",
+      "status": "norma_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-046",
+      "category": "notas-e-faltas",
+      "title": "Revisão, registro e retificação no EaD",
+      "keywords": [
+        "EAD",
+        "nota AVA",
+        "revisão online",
+        "registro"
+      ],
+      "content": "FAQ cita CEPE 183/2023: registro de nota ausente, retificação de divergência e revisão de correção são requerimentos distintos; anexar tela do bloco de notas AVA quando houver; revisão exige fundamentação. Consulte Portal/Central e calendário. Texto integral da norma EAD ainda não conferido.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "272–290"
+        }
+      ],
+      "scope": "Conforme modalidade; segundo FAQ",
+      "status": "confirmar_procedimento",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-047",
+      "category": "notas-e-faltas",
+      "title": "Fluxo de documentos originais em pedidos de nota",
+      "keywords": [
+        "prova original",
+        "protocolo",
+        "cinco dias úteis"
+      ],
+      "content": "O FAQ cita Nota Técnica 001/2023 com entrega presencial dos originais em até cinco dias úteis após pedido online e retirada em dez dias consecutivos após retorno. A nota técnica remete à norma anterior; confirmar se fluxo ainda se aplica antes de orientar como obrigatório.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "292–300"
+        }
+      ],
+      "scope": "Conforme modalidade; segundo FAQ",
+      "status": "confirmar_procedimento",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-048",
+      "category": "saude-academica",
+      "title": "Exercícios domiciliares",
+      "keywords": [
+        "atestado",
+        "doença",
+        "licença maternidade",
+        "exercícios domiciliares"
+      ],
+      "content": "FAQ cita Resolução CEPE 017/2023: opção para matriculados impossibilitados de frequentar aulas por saúde por pelo menos oito dias, e gestantes em licença-maternidade. Atestado/laudo legível, sem rasuras, não cumulativo. Solicitar pelos canais institucionais; confirmar prazo e elegibilidade com a coordenação. Não enviar laudos ou dados de saúde ao chatbot.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "336–342"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-049",
+      "category": "biblioteca",
+      "title": "Acesso para visitantes e ex-alunos",
+      "keywords": [
+        "visitante",
+        "ex aluno",
+        "cadastro biblioteca"
+      ],
+      "content": "FAQ permite cadastro no balcão com documento oficial com foto; para visitantes indica segunda a sexta, 8h às 20h. Confirmar horários da unidade.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "346–352"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-050",
+      "category": "biblioteca",
+      "title": "Identificação para uso da biblioteca",
+      "keywords": [
+        "carteira biblioteca",
+        "acesso",
+        "documento"
+      ],
+      "content": "Aluno matriculado usa cartão de acesso ou documento original com foto.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "354–356"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-051",
+      "category": "biblioteca",
+      "title": "Reserva de sala de estudo",
+      "keywords": [
+        "agendar sala",
+        "grupo de estudo",
+        "cabine"
+      ],
+      "content": "FAQ orienta agendamento no balcão para equipes de 4 a 6 estudantes por duas horas. Confirmar disponibilidade e regras da unidade.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "358–360"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-052",
+      "category": "biblioteca",
+      "title": "Computadores da biblioteca",
+      "keywords": [
+        "computador",
+        "internet",
+        "cabine"
+      ],
+      "content": "FAQ menciona cabines com computador, internet e pacote office. Não garantir quantidade ou disponibilidade por campus.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "362–364"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-053",
+      "category": "biblioteca",
+      "title": "Empréstimo e renovação",
+      "keywords": [
+        "quantos livros",
+        "prazo livro",
+        "renovar",
+        "empréstimo"
+      ],
+      "content": "FAQ indica até cinco livros locais (devolução no dia até 21h30) e cinco domiciliares, prazo de dez dias e até cinco renovações online consecutivas. Confirmar regras e horário da unidade.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "366–368"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-054",
+      "category": "biblioteca",
+      "title": "Atraso ou problema de renovação",
+      "keywords": [
+        "multa",
+        "livro atrasado",
+        "não consigo renovar"
+      ],
+      "content": "FAQ informa existência de multa por atraso, sem valor especificado. Se não conseguir renovar, compareça à biblioteca onde pegou o material, levando-o.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "370–376"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-055",
+      "category": "biblioteca",
+      "title": "Acervo físico e virtual",
+      "keywords": [
+        "pergamum",
+        "ebook",
+        "livro virtual",
+        "buscar livro"
+      ],
+      "content": "Acesse o site CEUMA, seção Biblioteca, sistema Pergamum. FAQ indica credenciais do Portal do Aluno. Não informe senha ao chatbot.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "378–380;395–397"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-056",
+      "category": "biblioteca",
+      "title": "Doação de livros",
+      "keywords": [
+        "doar livros",
+        "doação"
+      ],
+      "content": "Biblioteca recebe doações sujeitas à seleção de interesse acadêmico. Obras não incorporadas podem ser encaminhadas a outra instituição.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "382–389"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-057",
+      "category": "biblioteca",
+      "title": "Problemas de login na biblioteca",
+      "keywords": [
+        "senha biblioteca",
+        "ebook erro",
+        "redefinição"
+      ],
+      "content": "O FAQ informa contato biblioteca@ceuma.br para problemas com e-books e redefinição de senha. Confirme canal atual e forneça dados necessários apenas ao setor oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "391–401"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-058",
+      "category": "biblioteca",
+      "title": "Nada consta da biblioteca",
+      "keywords": [
+        "nada consta",
+        "declaração biblioteca"
+      ],
+      "content": "FAQ orienta acessar Minha área Pergamum, Serviços > Empréstimo > declaração de nada consta. Pendências de empréstimos ou débitos impedem a emissão.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "403–405"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-059",
+      "category": "biblioteca",
+      "title": "Ficha catalográfica",
+      "keywords": [
+        "ficha catalográfica",
+        "TCC",
+        "biblioteca"
+      ],
+      "content": "FAQ orienta Acessos Rápidos > Biblioteca > Minha área Pergamum > solicitações > Ficha catalográfica, preencher e gravar.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "407–409"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-060",
+      "category": "biblioteca",
+      "title": "Livro perdido ou danificado",
+      "keywords": [
+        "perdi livro",
+        "livro molhado",
+        "extravio"
+      ],
+      "content": "Comunique imediatamente à biblioteca. FAQ indica termo de compromisso e prazo de quinze dias para reposição sem multa quando empréstimo não estiver atrasado; bibliotecário indica equivalente se obra esgotada. Confirme regra atual.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "411–413"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-061",
+      "category": "prouni",
+      "title": "ProUni e critérios de bolsa",
+      "keywords": [
+        "prouni",
+        "bolsa integral",
+        "bolsa parcial",
+        "enem",
+        "renda"
+      ],
+      "content": "Programa oferece bolsas integrais de 100% e parciais de 50%. FAQ cita renda bruta familiar por pessoa até 1,5 salário mínimo para integral e até 3 para parcial, média Enem mínima 450, redação não zerada e não treineiro. Condições e edições do Enem devem ser conferidas no edital vigente do MEC.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "19–29;42–45"
+        },
+        {
+          "sourceId": "mec_prouni",
+          "locator": "Edital vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-062",
+      "category": "prouni",
+      "title": "Inscrição, resultado e comprovação ProUni",
+      "keywords": [
+        "inscrição",
+        "lista espera",
+        "documentos",
+        "chamada",
+        "atualização bolsa"
+      ],
+      "content": "Inscrição gratuita no portal do MEC, até duas opções segundo FAQ. Acompanhe resultado, chamadas e lista de espera; documentos e prazos de comprovação são divulgados por edição pelo MEC e CEUMA. Confirme forma de entrega (online ou presencial), não usar manual de 2024 como procedimento atual.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "29–41;44–53"
+        },
+        {
+          "sourceId": "mec_prouni",
+          "locator": "Edital vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-063",
+      "category": "prouni",
+      "title": "Calouros, veteranos e vínculo ProUni",
+      "keywords": [
+        "veterano",
+        "calouro",
+        "diploma",
+        "universidade pública"
+      ],
+      "content": "FAQ informa que calouros e veteranos podem concorrer, que o programa se destina a quem não possui diploma superior e que bolsa não pode ser mantida simultaneamente com matrícula em universidade pública. Confirmar edital e exceções aplicáveis.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "48–49;58–61"
+        },
+        {
+          "sourceId": "mec_prouni",
+          "locator": "Edital vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-064",
+      "category": "prouni",
+      "title": "Combinar FIES e ProUni",
+      "keywords": [
+        "fies e prouni",
+        "bolsa parcial",
+        "financiar 50%"
+      ],
+      "content": "FAQ admite combinação no mesmo curso, turno e instituição. Consultar regras vigentes do MEC e condições do contrato; não garantir concessão.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "56–57"
+        },
+        {
+          "sourceId": "mec_prouni",
+          "locator": "Edital vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-065",
+      "category": "prouni",
+      "title": "ProUni e disciplinas reprovadas",
+      "keywords": [
+        "reprovação",
+        "dependência",
+        "bolsa integral",
+        "bolsa parcial"
+      ],
+      "content": "FAQ afirma que bolsistas integrais não pagam por disciplinas repetidas por reprovação e que parciais pagam a parcela não coberta. Confirmar manutenção de bolsa e regras de cobrança com setor oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "62–63"
+        },
+        {
+          "sourceId": "mec_prouni",
+          "locator": "Edital vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-066",
+      "category": "fies",
+      "title": "Ressarcimento após contratação FIES",
+      "keywords": [
+        "ressarcimento",
+        "fies",
+        "mensalidade paga"
+      ],
+      "content": "FAQ prevê solicitação de ressarcimento dos valores pagos, sujeita à análise financeira e verificação de repasse. Em situações de ProUni não refletido no FIES, o FAQ menciona devolução ao banco para amortização. Confirmar contrato.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "66–68"
+        },
+        {
+          "sourceId": "mec_fies",
+          "locator": "Edital/contrato vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-067",
+      "category": "fies",
+      "title": "Dilatação do financiamento",
+      "keywords": [
+        "dilatação",
+        "prorrogação",
+        "fies"
+      ],
+      "content": "Dilatação é extensão do prazo de financiamento; FAQ menciona até dois semestres consecutivos após prazo regular do curso. Confirmar modalidade e contrato.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "74–76"
+        },
+        {
+          "sourceId": "mec_fies",
+          "locator": "Edital/contrato vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-068",
+      "category": "fies",
+      "title": "Suspensão FIES",
+      "keywords": [
+        "suspender",
+        "trancar",
+        "desistência",
+        "fies"
+      ],
+      "content": "FAQ indica solicitar suspensão quando financiamento não for utilizado no semestre. Não confundir suspensão com encerramento; procurar CPSA e agente financeiro.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "90–92"
+        },
+        {
+          "sourceId": "mec_fies",
+          "locator": "Edital/contrato vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-069",
+      "category": "fies",
+      "title": "Aditamento e rejeição",
+      "keywords": [
+        "aditamento",
+        "renovação",
+        "CPSA",
+        "rejeitei"
+      ],
+      "content": "A renovação é semestral. FAQ indica que aditamento rejeitado retorna à CPSA para avaliação e nova liberação; prazos conforme sistema e contrato vigente.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "98–104"
+        },
+        {
+          "sourceId": "mec_fies",
+          "locator": "Edital/contrato vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-070",
+      "category": "fies",
+      "title": "Aproveitamento e aditamento FIES",
+      "keywords": [
+        "dispensa disciplina",
+        "coparticipação",
+        "débito",
+        "aditamento"
+      ],
+      "content": "FAQ orienta pedir aproveitamento no início do semestre antes do aditamento, com histórico e programa de disciplinas. Pendência de coparticipação pode impedir aditamento; confirmar condições com CPSA e agente financeiro. Acompanhar calendário do FIES; não garantir desconto ou resultado.",
+      "sourceRefs": [
+        {
+          "sourceId": "faq",
+          "locator": "106–108"
+        },
+        {
+          "sourceId": "mec_fies",
+          "locator": "Edital/contrato vigente: consulta recomendada"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-071",
+      "category": "fies",
+      "title": "Inscrição e condições do FIES",
+      "keywords": [
+        "inscrição fies",
+        "financiamento",
+        "enem",
+        "renda",
+        "edital"
+      ],
+      "content": "O FIES é financiamento estudantil para cursos elegíveis. Consulte o Portal Único do MEC e o edital do processo seletivo para requisitos de renda, Enem, vagas e prazos; regras de contrato e aditamento devem ser verificadas com a Comissão Permanente de Supervisão e Acompanhamento (CPSA) e o agente financeiro. Não utilizar as modalidades e datas antigas do texto Formas de Ingresso. ",
+      "sourceRefs": [
+        {
+          "sourceId": "mec_fies",
+          "locator": "Portal oficial do programa"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "orientacao_documentada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-072",
+      "category": "ingresso",
+      "title": "Formas de ingressar",
+      "keywords": [
+        "vestibular",
+        "enem",
+        "ingresso",
+        "graduação"
+      ],
+      "content": "O texto recebido descreve vestibular tradicional, agendado, online, EaD e ingresso por nota do Enem. Medicina tem processo específico. Consulte editais atuais para vagas, modalidade e critérios.",
+      "sourceRefs": [
+        {
+          "sourceId": "ingresso",
+          "locator": "Vestibular e ENEM"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-073",
+      "category": "ingresso",
+      "title": "Retornar à graduação",
+      "keywords": [
+        "reingresso",
+        "readmissão",
+        "voltar curso",
+        "abandono"
+      ],
+      "content": "Reingresso e readmissão são caminhos para recuperar vínculo conforme situação acadêmica e edital. Medicina tem processo próprio. Não afirmar limites de tempo ou modalidade sem confirmar edital e situação do estudante.",
+      "sourceRefs": [
+        {
+          "sourceId": "ingresso",
+          "locator": "Reingresso / Readmissão"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-074",
+      "category": "ingresso",
+      "title": "Segunda graduação",
+      "keywords": [
+        "segunda graduação",
+        "portador diploma",
+        "graduado"
+      ],
+      "content": "O texto descreve ingresso de portadores de diploma sujeito a vagas e edital, com diploma e histórico superior para análise. Medicina tem processo específico. Aproveitamento de estudos é analisado pela coordenação; confirmar documentos exigidos no edital.",
+      "sourceRefs": [
+        {
+          "sourceId": "ingresso",
+          "locator": "Graduados"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "confirmar_edital_ou_contrato",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-075",
+      "category": "ava",
+      "title": "Escolher ambiente correto",
+      "keywords": [
+        "ava",
+        "ambiente virtual",
+        "moodle",
+        "ead",
+        "semipresencial"
+      ],
+      "content": "A página oficial Ambientes AVA separa Especialização EaD, Disciplinas Presenciais, Disciplinas Semipresenciais e Graduação EaD. Selecione sua modalidade; se não souber, confirme com a coordenação.",
+      "sourceRefs": [
+        {
+          "sourceId": "ava_oficial",
+          "locator": "Página Ambientes AVA"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "pagina_verificada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-076",
+      "category": "ava",
+      "title": "Endereços institucionais do AVA",
+      "keywords": [
+        "link ava",
+        "onde entrar",
+        "acesso",
+        "plataforma"
+      ],
+      "content": "Ambientes listados oficialmente: Especialização EaD (posead.grupoceuma.com.br), disciplinas presenciais (ead.ceuma.br), semipresenciais (ceumasp.grupoceuma.com.br) e graduação EaD (edu.grupoceuma.com.br). Preferir a página oficial Ambientes AVA para encaminhamento. Não compartilhar credenciais no chat.",
+      "sourceRefs": [
+        {
+          "sourceId": "ava_oficial",
+          "locator": "Página Ambientes AVA, links 1–4"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "pagina_verificada",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-077",
+      "category": "aproveitamento-extraordinario",
+      "title": "Conclusão antecipada por extraordinário aproveitamento",
+      "keywords": [
+        "concluir cedo",
+        "notório saber",
+        "extraordinário aproveitamento",
+        "abreviar graduação"
+      ],
+      "content": "A resolução de 2023 prevê abreviação do curso mediante avaliação por banca específica, para graduandos presenciais ou EaD. Não é o aproveitamento convencional de disciplinas. Quem já reprovou por nota ou faltas em qualquer componente não pode se submeter; estágio obrigatório, internato, TCC e atividades complementares são excluídos.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe015",
+          "locator": "art. 1, p. 1"
+        }
+      ],
+      "scope": "Graduação presencial e EaD",
+      "status": "confirmar_vigencia",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-078",
+      "category": "aproveitamento-extraordinario",
+      "title": "Requisitos e solicitação extraordinária",
+      "keywords": [
+        "80% carga",
+        "antecipar diploma",
+        "protocolo",
+        "documentos"
+      ],
+      "content": "Segundo a resolução de 2023, aluno regularmente matriculado deve cumprir ao menos 80% da carga horária total, pode solicitar uma única vez, protocolando na Central para a Pró-Reitoria de Graduação e Extensão com histórico, justificativa fundamentada e comprovações. Norma prevê até 31 de janeiro ou 31 de julho, conforme semestre; confirmar calendário e vigência antes de informar prazo definitivo.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe015",
+          "locator": "arts. 2–3, pp. 1–2"
+        }
+      ],
+      "scope": "Graduação presencial e EaD",
+      "status": "confirmar_vigencia",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-079",
+      "category": "aproveitamento-extraordinario",
+      "title": "Pontuação para avaliação extraordinária",
+      "keywords": [
+        "80 pontos",
+        "coeficiente",
+        "nota 9",
+        "monitoria",
+        "pesquisa",
+        "extensão"
+      ],
+      "content": "Aptidão exige 80 de 100 pontos comprovados: notas ≥9 em todas as disciplinas (30), coeficiente ≥9 (20), atividades de ensino com desempenho excepcional (20), pesquisa com desempenho excepcional (15) e extensão comprovada (15). Aplicar conforme resolução e análise institucional.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe015",
+          "locator": "art. 3 §3, p. 2"
+        }
+      ],
+      "scope": "Graduação presencial e EaD",
+      "status": "confirmar_vigencia",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-080",
+      "category": "aproveitamento-extraordinario",
+      "title": "Banca e aprovação extraordinária",
+      "keywords": [
+        "banca",
+        "nota mínima",
+        "reconsideração",
+        "taxa"
+      ],
+      "content": "Banca avalia todo o conteúdo das disciplinas indicadas; prova escrita, oral e/ou prática a critério do Colegiado. Média mínima 9. Reconsideração da reprovação até 48 horas da publicação no sistema. Ausência sem justificativa prévia aceita equivale a reprovação, sem nova solicitação. Deferimento registrado no histórico; resolução não isenta encargos ou taxas.",
+      "sourceRefs": [
+        {
+          "sourceId": "cepe015",
+          "locator": "arts. 4–8, pp. 2–3"
+        }
+      ],
+      "scope": "Graduação presencial e EaD",
+      "status": "confirmar_vigencia",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-081",
+      "category": "calendario",
+      "title": "Readmissão por trancamento e reingresso",
+      "keywords": [
+        "readmissão",
+        "reingresso",
+        "trancamento",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Readmissão por trancamento e reingresso. Data prevista: 2027-01-04 a 2027-01-27. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 2"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-01-04",
+      "endDate": "2027-01-27"
+    },
+    {
+      "id": "kb-082",
+      "category": "calendario",
+      "title": "Disciplinas de férias",
+      "keywords": [
+        "férias",
+        "disciplina de férias",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Disciplinas de férias. Data prevista: 2027-01-04 a 2027-01-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 2"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-01-04",
+      "endDate": "2027-01-30"
+    },
+    {
+      "id": "kb-083",
+      "category": "calendario",
+      "title": "Início de pedidos de aproveitamento, adaptação, dependência, regime especial e mudança de turno, turma ou campus",
+      "keywords": [
+        "aproveitamento",
+        "dependência",
+        "regime especial",
+        "mudança turno",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início de pedidos de aproveitamento, adaptação, dependência, regime especial e mudança de turno, turma ou campus. Data prevista: 2027-01-06. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 2"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06"
+    },
+    {
+      "id": "kb-084",
+      "category": "calendario",
+      "title": "Início do semestre letivo",
+      "keywords": [
+        "início semestre",
+        "semestre",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início do semestre letivo. Data prevista: 2027-02-03. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-02-03",
+      "endDate": "2027-02-03"
+    },
+    {
+      "id": "kb-085",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para veteranos e calouros da primeira formação",
+      "keywords": [
+        "volta aulas",
+        "veterano",
+        "calouro",
+        "primeira formação",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para veteranos e calouros da primeira formação. Data prevista: 2027-02-05. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-02-05",
+      "endDate": "2027-02-05"
+    },
+    {
+      "id": "kb-086",
+      "category": "calendario",
+      "title": "Início das aulas EaD para calouros e veteranos",
+      "keywords": [
+        "ead",
+        "início aulas",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas EaD para calouros e veteranos. Data prevista: 2027-02-13. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-02-13",
+      "endDate": "2027-02-13"
+    },
+    {
+      "id": "kb-087",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da segunda formação",
+      "keywords": [
+        "calouro",
+        "segunda formação",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da segunda formação. Data prevista: 2027-02-15. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-02-15",
+      "endDate": "2027-02-15"
+    },
+    {
+      "id": "kb-088",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da terceira formação",
+      "keywords": [
+        "calouro",
+        "terceira formação",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da terceira formação. Data prevista: 2027-02-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-02-22",
+      "endDate": "2027-02-22"
+    },
+    {
+      "id": "kb-089",
+      "category": "calendario",
+      "title": "Prazo final para aproveitamento de disciplinas do período 2027.1",
+      "keywords": [
+        "aproveitamento",
+        "prazo",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final para aproveitamento de disciplinas do período 2027.1. Data prevista: 2027-02-26. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-02-26",
+      "endDate": "2027-02-26"
+    },
+    {
+      "id": "kb-090",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da quarta formação",
+      "keywords": [
+        "calouro",
+        "quarta formação",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da quarta formação. Data prevista: 2027-03-01. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-03-01",
+      "endDate": "2027-03-01"
+    },
+    {
+      "id": "kb-091",
+      "category": "calendario",
+      "title": "Prazo final da matrícula de veteranos",
+      "keywords": [
+        "rematrícula",
+        "matrícula veterano",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final da matrícula de veteranos. Data prevista: 2027-03-15. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-03-15",
+      "endDate": "2027-03-15"
+    },
+    {
+      "id": "kb-092",
+      "category": "calendario",
+      "title": "Prazo final para adaptação, dependência, regime especial e mudança de turno, turma ou campus (presencial e EaD)",
+      "keywords": [
+        "dependência",
+        "adaptação",
+        "mudança campus",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final para adaptação, dependência, regime especial e mudança de turno, turma ou campus (presencial e EaD). Data prevista: 2027-03-19. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-03-19",
+      "endDate": "2027-03-19"
+    },
+    {
+      "id": "kb-093",
+      "category": "calendario",
+      "title": "Prazo final para cancelamento de dependência presencial",
+      "keywords": [
+        "cancelar dependência",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final para cancelamento de dependência presencial. Data prevista: 2027-03-19. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-03-19",
+      "endDate": "2027-03-19"
+    },
+    {
+      "id": "kb-094",
+      "category": "calendario",
+      "title": "Avaliações do primeiro bimestre",
+      "keywords": [
+        "provas",
+        "primeiro bimestre",
+        "regimental",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Avaliações do primeiro bimestre. Data prevista: 2027-04-14 a 2027-04-20. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 5"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-04-14",
+      "endDate": "2027-04-20"
+    },
+    {
+      "id": "kb-095",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do primeiro bimestre",
+      "keywords": [
+        "revisão nota",
+        "faltas",
+        "primeiro bimestre",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do primeiro bimestre. Data prevista: 2027-04-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 5"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-04-30",
+      "endDate": "2027-04-30"
+    },
+    {
+      "id": "kb-096",
+      "category": "calendario",
+      "title": "Prazo final de registro de atividades complementares",
+      "keywords": [
+        "horas complementares",
+        "certificado",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de registro de atividades complementares. Data prevista: 2027-05-31. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 6"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-05-31",
+      "endDate": "2027-05-31"
+    },
+    {
+      "id": "kb-097",
+      "category": "calendario",
+      "title": "Avaliações do segundo bimestre",
+      "keywords": [
+        "provas",
+        "segundo bimestre",
+        "regimental",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Avaliações do segundo bimestre. Data prevista: 2027-06-10 a 2027-06-16. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-10",
+      "endDate": "2027-06-16"
+    },
+    {
+      "id": "kb-098",
+      "category": "calendario",
+      "title": "Início do prazo de solicitação de aproveitamento de estudos (o calendário não explicita semestre de destino neste item)",
+      "keywords": [
+        "aproveitamento",
+        "prazo",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início do prazo de solicitação de aproveitamento de estudos (o calendário não explicita semestre de destino neste item). Data prevista: 2027-06-14. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-14",
+      "endDate": "2027-06-14"
+    },
+    {
+      "id": "kb-099",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do segundo bimestre",
+      "keywords": [
+        "revisão nota",
+        "segundo bimestre",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do segundo bimestre. Data prevista: 2027-06-18. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-18",
+      "endDate": "2027-06-18"
+    },
+    {
+      "id": "kb-100",
+      "category": "calendario",
+      "title": "Prazo final de entrega do relatório semestral de estágio obrigatório",
+      "keywords": [
+        "estágio obrigatório",
+        "relatório",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega do relatório semestral de estágio obrigatório. Data prevista: 2027-06-18. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-18",
+      "endDate": "2027-06-18"
+    },
+    {
+      "id": "kb-101",
+      "category": "calendario",
+      "title": "Avaliações substitutivas",
+      "keywords": [
+        "substitutiva",
+        "prova",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Avaliações substitutivas. Data prevista: 2027-06-21 a 2027-06-26. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-21",
+      "endDate": "2027-06-26"
+    },
+    {
+      "id": "kb-102",
+      "category": "calendario",
+      "title": "Prazo final do relatório de estágio não obrigatório",
+      "keywords": [
+        "estágio extracurricular",
+        "relatório",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final do relatório de estágio não obrigatório. Data prevista: 2027-06-25. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-25",
+      "endDate": "2027-06-25"
+    },
+    {
+      "id": "kb-103",
+      "category": "calendario",
+      "title": "Encerramento do semestre presencial e EaD",
+      "keywords": [
+        "fim semestre",
+        "férias",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Encerramento do semestre presencial e EaD. Data prevista: 2027-06-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-06-30",
+      "endDate": "2027-06-30"
+    },
+    {
+      "id": "kb-104",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas da substitutiva",
+      "keywords": [
+        "revisão",
+        "substitutiva",
+        "2027.1",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas da substitutiva. Data prevista: 2027-07-01. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-07-01",
+      "endDate": "2027-07-01"
+    },
+    {
+      "id": "kb-105",
+      "category": "calendario",
+      "title": "Disciplinas de férias",
+      "keywords": [
+        "férias",
+        "disciplina de férias",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Disciplinas de férias. Data prevista: 2027-07-01 a 2027-07-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-07-01",
+      "endDate": "2027-07-30"
+    },
+    {
+      "id": "kb-106",
+      "category": "calendario",
+      "title": "Readmissão por trancamento e reingresso",
+      "keywords": [
+        "readmissão",
+        "reingresso",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Readmissão por trancamento e reingresso. Data prevista: 2027-07-01 a 2027-07-27. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-07-01",
+      "endDate": "2027-07-27"
+    },
+    {
+      "id": "kb-107",
+      "category": "calendario",
+      "title": "Início dos pedidos de adaptação, dependência, regime especial e mudança de turno, turma ou campus",
+      "keywords": [
+        "dependência",
+        "regime especial",
+        "mudança",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início dos pedidos de adaptação, dependência, regime especial e mudança de turno, turma ou campus. Data prevista: 2027-07-05. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-07-05",
+      "endDate": "2027-07-05"
+    },
+    {
+      "id": "kb-108",
+      "category": "calendario",
+      "title": "Início do semestre letivo",
+      "keywords": [
+        "início semestre",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início do semestre letivo. Data prevista: 2027-08-02. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-08-02",
+      "endDate": "2027-08-02"
+    },
+    {
+      "id": "kb-109",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para veteranos",
+      "keywords": [
+        "veterano",
+        "volta aulas",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para veteranos. Data prevista: 2027-08-03. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-08-03",
+      "endDate": "2027-08-03"
+    },
+    {
+      "id": "kb-110",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da primeira formação",
+      "keywords": [
+        "calouro",
+        "primeira formação",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da primeira formação. Data prevista: 2027-08-04. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-08-04",
+      "endDate": "2027-08-04"
+    },
+    {
+      "id": "kb-111",
+      "category": "calendario",
+      "title": "Início das aulas EaD",
+      "keywords": [
+        "ead",
+        "início aulas",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas EaD. Data prevista: 2027-08-07. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-08-07",
+      "endDate": "2027-08-07"
+    },
+    {
+      "id": "kb-112",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da segunda formação",
+      "keywords": [
+        "calouro",
+        "segunda formação",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da segunda formação. Data prevista: 2027-08-09. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-08-09",
+      "endDate": "2027-08-09"
+    },
+    {
+      "id": "kb-113",
+      "category": "calendario",
+      "title": "Prazo final de aproveitamento de estudos do período 2027.2",
+      "keywords": [
+        "aproveitamento",
+        "prazo",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de aproveitamento de estudos do período 2027.2. Data prevista: 2027-08-31. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-08-31",
+      "endDate": "2027-08-31"
+    },
+    {
+      "id": "kb-114",
+      "category": "calendario",
+      "title": "Prazo final de matrícula de veteranos",
+      "keywords": [
+        "rematrícula",
+        "veterano",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de matrícula de veteranos. Data prevista: 2027-09-10. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-09-10",
+      "endDate": "2027-09-10"
+    },
+    {
+      "id": "kb-115",
+      "category": "calendario",
+      "title": "Prazo final de adaptação, dependência, regime especial e mudança de turno, turma ou campus (presencial e EaD)",
+      "keywords": [
+        "dependência",
+        "adaptação",
+        "mudança",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de adaptação, dependência, regime especial e mudança de turno, turma ou campus (presencial e EaD). Data prevista: 2027-09-10. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-09-10",
+      "endDate": "2027-09-10"
+    },
+    {
+      "id": "kb-116",
+      "category": "calendario",
+      "title": "Prazo final de cancelamento de dependência presencial",
+      "keywords": [
+        "cancelar dependência",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de cancelamento de dependência presencial. Data prevista: 2027-09-16. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-09-16",
+      "endDate": "2027-09-16"
+    },
+    {
+      "id": "kb-117",
+      "category": "calendario",
+      "title": "Avaliações do primeiro bimestre",
+      "keywords": [
+        "provas",
+        "primeiro bimestre",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Avaliações do primeiro bimestre. Data prevista: 2027-09-23 a 2027-09-29. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-09-23",
+      "endDate": "2027-09-29"
+    },
+    {
+      "id": "kb-118",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do primeiro bimestre",
+      "keywords": [
+        "revisão nota",
+        "primeiro bimestre",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do primeiro bimestre. Data prevista: 2027-10-11. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 11"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-10-11",
+      "endDate": "2027-10-11"
+    },
+    {
+      "id": "kb-119",
+      "category": "calendario",
+      "title": "Prazo final de registro de atividades complementares",
+      "keywords": [
+        "horas complementares",
+        "certificado",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de registro de atividades complementares. Data prevista: 2027-11-11. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 12"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-11-11",
+      "endDate": "2027-11-11"
+    },
+    {
+      "id": "kb-120",
+      "category": "calendario",
+      "title": "Avaliações do segundo bimestre",
+      "keywords": [
+        "provas",
+        "segundo bimestre",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Avaliações do segundo bimestre. Data prevista: 2027-11-25 a 2027-12-01. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 12–13"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-11-25",
+      "endDate": "2027-12-01"
+    },
+    {
+      "id": "kb-121",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do segundo bimestre",
+      "keywords": [
+        "revisão nota",
+        "segundo bimestre",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do segundo bimestre. Data prevista: 2027-12-06. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-12-06",
+      "endDate": "2027-12-06"
+    },
+    {
+      "id": "kb-122",
+      "category": "calendario",
+      "title": "Avaliações substitutivas",
+      "keywords": [
+        "substitutiva",
+        "prova",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Avaliações substitutivas. Data prevista: 2027-12-09 a 2027-12-15. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-12-09",
+      "endDate": "2027-12-15"
+    },
+    {
+      "id": "kb-123",
+      "category": "calendario",
+      "title": "Prazo final do relatório de estágio obrigatório e não obrigatório",
+      "keywords": [
+        "estágio",
+        "relatório",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final do relatório de estágio obrigatório e não obrigatório. Data prevista: 2027-12-10. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-12-10",
+      "endDate": "2027-12-10"
+    },
+    {
+      "id": "kb-124",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas da substitutiva",
+      "keywords": [
+        "revisão",
+        "substitutiva",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas da substitutiva. Data prevista: 2027-12-20. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-12-20",
+      "endDate": "2027-12-20"
+    },
+    {
+      "id": "kb-125",
+      "category": "calendario",
+      "title": "Encerramento do semestre presencial e EaD",
+      "keywords": [
+        "fim semestre",
+        "férias",
+        "2027.2",
+        "2027",
+        "data",
+        "quando",
+        "prazo"
+      ],
+      "content": "Calendário fornecido: Encerramento do semestre presencial e EaD. Data prevista: 2027-12-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2027",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Conforme evento e modalidade; verificar campus",
+      "status": "data_prevista",
+      "year": 2027,
+      "semester": "2027.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2027-12-22",
+      "endDate": "2027-12-22"
+    },
+    {
+      "id": "kb-126",
+      "category": "ava",
+      "title": "Disciplinas, materiais e avaliações",
+      "keywords": [
+        "disciplina",
+        "meus cursos",
+        "atividade",
+        "material",
+        "vídeo",
+        "aula gravada",
+        "avaliação"
+      ],
+      "content": "O tutorial de 2021 orienta abrir a disciplina na área Meus Cursos e procurar materiais, gravações, atividades e avaliações nos tópicos da disciplina. Os nomes dos menus podem ter mudado.",
+      "sourceRefs": [
+        {
+          "sourceId": "ava_tutorial2021",
+          "locator": "pp. 8–10"
+        },
+        {
+          "sourceId": "ava_oficial",
+          "locator": "Endereço atual por modalidade"
+        }
+      ],
+      "scope": "Disciplinas presenciais; tutorial de 2021",
+      "status": "confirmar_procedimento",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-127",
+      "category": "ava",
+      "title": "Participantes, mensagens e fóruns",
+      "keywords": [
+        "fórum",
+        "mensagem",
+        "professor",
+        "participantes"
+      ],
+      "content": "O tutorial de 2021 indica consultar participantes da disciplina, abrir o perfil para enviar mensagens e acessar os fóruns nos tópicos. A interface pode variar.",
+      "sourceRefs": [
+        {
+          "sourceId": "ava_tutorial2021",
+          "locator": "pp. 10–12"
+        },
+        {
+          "sourceId": "ava_oficial",
+          "locator": "Endereço atual por modalidade"
+        }
+      ],
+      "scope": "Disciplinas presenciais; tutorial de 2021",
+      "status": "confirmar_procedimento",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-128",
+      "category": "ava",
+      "title": "Recuperar acesso e sair do AVA",
+      "keywords": [
+        "senha",
+        "login",
+        "recuperar acesso",
+        "sair"
+      ],
+      "content": "Use a opção de recuperação oferecida na tela oficial de login. O tutorial antigo descreve sair pelo menu do perfil; confirme na interface atual. Nunca envie credenciais ao chat.",
+      "sourceRefs": [
+        {
+          "sourceId": "ava_tutorial2021",
+          "locator": "pp. 3, 15"
+        },
+        {
+          "sourceId": "ava_oficial",
+          "locator": "Endereço atual por modalidade"
+        }
+      ],
+      "scope": "Disciplinas presenciais; tutorial de 2021",
+      "status": "confirmar_procedimento",
+      "year": null,
+      "semester": null,
+      "lastReviewed": "2026-12-02"
+    },
+    {
+      "id": "kb-129",
+      "category": "calendario",
+      "title": "Readmissão por trancamento de matrícula e reingresso",
+      "keywords": [
+        "readmissão",
+        "reingresso",
+        "retorno",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Readmissão por trancamento de matrícula e reingresso. Data prevista: 2026-01-02 a 2026-01-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 2"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-01-02",
+      "endDate": "2026-01-22"
+    },
+    {
+      "id": "kb-130",
+      "category": "calendario",
+      "title": "Disciplinas de férias",
+      "keywords": [
+        "disciplinas de férias",
+        "férias",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Disciplinas de férias. Data prevista: 2026-01-02 a 2026-01-31. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 2"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-01-02",
+      "endDate": "2026-01-31"
+    },
+    {
+      "id": "kb-131",
+      "category": "calendario",
+      "title": "Início do prazo para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus",
+      "keywords": [
+        "aproveitamento de estudos",
+        "adaptação",
+        "dependência",
+        "regime especial",
+        "mudança de turno",
+        "mudança de turma",
+        "mudança de campus",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início do prazo para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus. Data prevista: 2026-01-07. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 2"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-01-07",
+      "endDate": "2026-01-07"
+    },
+    {
+      "id": "kb-132",
+      "category": "calendario",
+      "title": "Início do semestre letivo",
+      "keywords": [
+        "semestre letivo",
+        "início semestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início do semestre letivo. Data prevista: 2026-02-04. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-02-04",
+      "endDate": "2026-02-04"
+    },
+    {
+      "id": "kb-133",
+      "category": "calendario",
+      "title": "Encontro de Educadores",
+      "keywords": [
+        "encontro de educadores",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Encontro de Educadores. Data prevista: 2026-02-04 a 2026-02-05. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-02-04",
+      "endDate": "2026-02-05"
+    },
+    {
+      "id": "kb-134",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para veteranos",
+      "keywords": [
+        "início aulas",
+        "volta às aulas",
+        "veteranos",
+        "presencial",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para veteranos. Data prevista: 2026-02-06. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Presencial; todos os campi; veteranos",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-02-06",
+      "endDate": "2026-02-06"
+    },
+    {
+      "id": "kb-135",
+      "category": "calendario",
+      "title": "Início das aulas EaD para calouros e veteranos",
+      "keywords": [
+        "início aulas",
+        "volta às aulas",
+        "ead",
+        "calouros",
+        "veteranos",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início das aulas EaD para calouros e veteranos. Data prevista: 2026-02-07. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "EaD; calouros e veteranos",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-02-07",
+      "endDate": "2026-02-07"
+    },
+    {
+      "id": "kb-136",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da primeira formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "primeira formação",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da primeira formação. Data prevista: 2026-02-09. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Presencial; todos os campi; primeira formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-02-09",
+      "endDate": "2026-02-09"
+    },
+    {
+      "id": "kb-137",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da segunda formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "segunda formação",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da segunda formação. Data prevista: 2026-02-23. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 3"
+        }
+      ],
+      "scope": "Presencial; todos os campi; segunda formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-02-23",
+      "endDate": "2026-02-23"
+    },
+    {
+      "id": "kb-138",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da terceira formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "terceira formação",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da terceira formação. Data prevista: 2026-03-02. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Presencial; todos os campi; terceira formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-03-02",
+      "endDate": "2026-03-02"
+    },
+    {
+      "id": "kb-139",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da quarta formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "quarta formação",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da quarta formação. Data prevista: 2026-03-09. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Presencial; todos os campi; quarta formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-03-09",
+      "endDate": "2026-03-09"
+    },
+    {
+      "id": "kb-140",
+      "category": "calendario",
+      "title": "Reuniões de coordenadores com representantes de turma",
+      "keywords": [
+        "reunião",
+        "representante de turma",
+        "coordenação",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Reuniões de coordenadores com representantes de turma. Data prevista: 2026-03-16 a 2026-03-21. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Graduação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-03-16",
+      "endDate": "2026-03-21"
+    },
+    {
+      "id": "kb-141",
+      "category": "calendario",
+      "title": "Prazo final para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus",
+      "keywords": [
+        "aproveitamento de estudos",
+        "adaptação",
+        "dependência",
+        "regime especial",
+        "mudança de turno",
+        "mudança de turma",
+        "mudança de campus",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus. Data prevista: 2026-03-20. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Presencial e EaD",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-03-20",
+      "endDate": "2026-03-20"
+    },
+    {
+      "id": "kb-142",
+      "category": "calendario",
+      "title": "Prazo final da matrícula de veteranos",
+      "keywords": [
+        "matrícula",
+        "rematrícula",
+        "veteranos",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final da matrícula de veteranos. Data prevista: 2026-03-21. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Veteranos",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-03-21",
+      "endDate": "2026-03-21"
+    },
+    {
+      "id": "kb-143",
+      "category": "calendario",
+      "title": "Prazo final de cancelamento de dependência",
+      "keywords": [
+        "cancelamento dependência",
+        "cancelar dependência",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de cancelamento de dependência. Data prevista: 2026-03-25. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 4"
+        }
+      ],
+      "scope": "Disciplinas presenciais",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-03-25",
+      "endDate": "2026-03-25"
+    },
+    {
+      "id": "kb-144",
+      "category": "calendario",
+      "title": "Avaliações do primeiro bimestre",
+      "keywords": [
+        "prova",
+        "regimental",
+        "avaliação",
+        "primeiro bimestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Avaliações do primeiro bimestre. Data prevista: 2026-04-10 a 2026-04-16. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 5"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-04-10",
+      "endDate": "2026-04-16"
+    },
+    {
+      "id": "kb-145",
+      "category": "calendario",
+      "title": "Início da autoavaliação institucional",
+      "keywords": [
+        "autoavaliação institucional",
+        "avalie",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Início da autoavaliação institucional. Data prevista: 2026-04-20. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 5"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-04-20",
+      "endDate": "2026-04-20"
+    },
+    {
+      "id": "kb-146",
+      "category": "calendario",
+      "title": "Prazo final de entrega dos diários do primeiro bimestre",
+      "keywords": [
+        "diários",
+        "lançamento",
+        "primeiro bimestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega dos diários do primeiro bimestre. Data prevista: 2026-04-24. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 5"
+        }
+      ],
+      "scope": "Entrega de diários; não garante visualização da nota",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-04-24",
+      "endDate": "2026-04-24"
+    },
+    {
+      "id": "kb-147",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do primeiro bimestre",
+      "keywords": [
+        "revisão de notas",
+        "revisão de faltas",
+        "primeiro bimestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do primeiro bimestre. Data prevista: 2026-05-04. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 6"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-05-04",
+      "endDate": "2026-05-04"
+    },
+    {
+      "id": "kb-148",
+      "category": "calendario",
+      "title": "Seminários de iniciação científica, tecnologia e inovação",
+      "keywords": [
+        "iniciação científica",
+        "seminário",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Seminários de iniciação científica, tecnologia e inovação. Data prevista: 2026-05-18 a 2026-05-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 6"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-05-18",
+      "endDate": "2026-05-22"
+    },
+    {
+      "id": "kb-149",
+      "category": "calendario",
+      "title": "Reuniões de coordenadores com representantes de turma",
+      "keywords": [
+        "reunião",
+        "representante de turma",
+        "coordenação",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Reuniões de coordenadores com representantes de turma. Data prevista: 2026-05-18 a 2026-05-23. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 6"
+        }
+      ],
+      "scope": "Graduação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-05-18",
+      "endDate": "2026-05-23"
+    },
+    {
+      "id": "kb-150",
+      "category": "calendario",
+      "title": "Prazo final de registro de atividades complementares",
+      "keywords": [
+        "atividades complementares",
+        "horas complementares",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de registro de atividades complementares. Data prevista: 2026-06-01. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-01",
+      "endDate": "2026-06-01"
+    },
+    {
+      "id": "kb-151",
+      "category": "calendario",
+      "title": "Avaliações do segundo bimestre",
+      "keywords": [
+        "prova",
+        "regimental",
+        "avaliação",
+        "segundo bimestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Avaliações do segundo bimestre. Data prevista: 2026-06-11 a 2026-06-17. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-11",
+      "endDate": "2026-06-17"
+    },
+    {
+      "id": "kb-152",
+      "category": "calendario",
+      "title": "Prazo final de entrega dos diários do segundo bimestre",
+      "keywords": [
+        "diários",
+        "lançamento",
+        "segundo bimestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega dos diários do segundo bimestre. Data prevista: 2026-06-18. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Entrega de diários; não garante visualização da nota",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-18",
+      "endDate": "2026-06-18"
+    },
+    {
+      "id": "kb-153",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do segundo bimestre",
+      "keywords": [
+        "revisão de notas",
+        "revisão de faltas",
+        "segundo bimestre",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do segundo bimestre. Data prevista: 2026-06-19. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-19",
+      "endDate": "2026-06-19"
+    },
+    {
+      "id": "kb-154",
+      "category": "calendario",
+      "title": "Prazo final do relatório semestral de estágio obrigatório",
+      "keywords": [
+        "estágio obrigatório",
+        "relatório de estágio",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final do relatório semestral de estágio obrigatório. Data prevista: 2026-06-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Estágio curricular obrigatório",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-22",
+      "endDate": "2026-06-22"
+    },
+    {
+      "id": "kb-155",
+      "category": "calendario",
+      "title": "Avaliações substitutivas",
+      "keywords": [
+        "substitutiva",
+        "prova substitutiva",
+        "avaliação substitutiva",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Avaliações substitutivas. Data prevista: 2026-06-22 a 2026-06-27. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-22",
+      "endDate": "2026-06-27"
+    },
+    {
+      "id": "kb-156",
+      "category": "calendario",
+      "title": "Prazo final do relatório semestral de estágio não obrigatório",
+      "keywords": [
+        "estágio não obrigatório",
+        "estágio extracurricular",
+        "relatório de estágio",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final do relatório semestral de estágio não obrigatório. Data prevista: 2026-06-26. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Estágio não obrigatório",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-26",
+      "endDate": "2026-06-26"
+    },
+    {
+      "id": "kb-157",
+      "category": "calendario",
+      "title": "Prazo final de entrega dos diários da substitutiva",
+      "keywords": [
+        "diários",
+        "lançamento",
+        "substitutiva",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega dos diários da substitutiva. Data prevista: 2026-06-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Entrega de diários; não garante visualização da nota",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-30",
+      "endDate": "2026-06-30"
+    },
+    {
+      "id": "kb-158",
+      "category": "calendario",
+      "title": "Encerramento do semestre presencial e EaD",
+      "keywords": [
+        "fim semestre",
+        "encerramento semestre",
+        "férias",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Encerramento do semestre presencial e EaD. Data prevista: 2026-06-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 7"
+        }
+      ],
+      "scope": "Presencial e EaD",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-06-30",
+      "endDate": "2026-06-30"
+    },
+    {
+      "id": "kb-159",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas da substitutiva",
+      "keywords": [
+        "revisão de notas",
+        "revisão de faltas",
+        "substitutiva",
+        "2026",
+        "2026.1"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas da substitutiva. Data prevista: 2026-07-01. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.1",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-07-01",
+      "endDate": "2026-07-01"
+    },
+    {
+      "id": "kb-160",
+      "category": "calendario",
+      "title": "Disciplinas de férias",
+      "keywords": [
+        "disciplinas de férias",
+        "férias",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Disciplinas de férias. Data prevista: 2026-07-01 a 2026-07-30. Confirmar alterações no calendário oficial. O evento ocorre no intervalo entre semestres; a vinculação a 2026.2 é editorial, não expressa no item original.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "CEUMA; intervalo entre semestres",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-07-01",
+      "endDate": "2026-07-30"
+    },
+    {
+      "id": "kb-161",
+      "category": "calendario",
+      "title": "Início do prazo para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus",
+      "keywords": [
+        "aproveitamento de estudos",
+        "adaptação",
+        "dependência",
+        "regime especial",
+        "mudança de turno",
+        "mudança de turma",
+        "mudança de campus",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início do prazo para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus. Data prevista: 2026-07-06. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-07-06",
+      "endDate": "2026-07-06"
+    },
+    {
+      "id": "kb-162",
+      "category": "calendario",
+      "title": "Readmissão por trancamento de matrícula e reingresso",
+      "keywords": [
+        "readmissão",
+        "reingresso",
+        "retorno",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Readmissão por trancamento de matrícula e reingresso. Data prevista: 2026-07-01 a 2026-07-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 8"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-07-01",
+      "endDate": "2026-07-22"
+    },
+    {
+      "id": "kb-163",
+      "category": "calendario",
+      "title": "Encontro de Educadores",
+      "keywords": [
+        "encontro de educadores",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Encontro de Educadores de 2026.2 em 30/07 e 01/08 (p. 8); p. 9 indica intervalo de 30/07 a 01/08. Confirmar programação do dia 31/07, não inferir atividade nesse dia.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 8"
+        },
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "CEUMA; julho menciona 30/07 e 01/08, agosto indica intervalo 30/07 a 01/08",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-07-30",
+      "endDate": "2026-08-01"
+    },
+    {
+      "id": "kb-164",
+      "category": "calendario",
+      "title": "Início do semestre letivo",
+      "keywords": [
+        "semestre letivo",
+        "início semestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início do semestre letivo. Data prevista: 2026-08-01. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-08-01",
+      "endDate": "2026-08-01"
+    },
+    {
+      "id": "kb-165",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para veteranos e calouros da primeira formação",
+      "keywords": [
+        "início aulas",
+        "volta às aulas",
+        "veteranos",
+        "calouros",
+        "primeira formação",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para veteranos e calouros da primeira formação. Data prevista: 2026-08-03. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Presencial; todos os campi; veteranos e primeira formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-08-03",
+      "endDate": "2026-08-03"
+    },
+    {
+      "id": "kb-166",
+      "category": "calendario",
+      "title": "Início das aulas EaD para calouros e veteranos",
+      "keywords": [
+        "início aulas",
+        "volta às aulas",
+        "ead",
+        "calouros",
+        "veteranos",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início das aulas EaD para calouros e veteranos. Data prevista: 2026-08-08. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "EaD; calouros e veteranos",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-08-08",
+      "endDate": "2026-08-08"
+    },
+    {
+      "id": "kb-167",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da segunda formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "segunda formação",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da segunda formação. Data prevista: 2026-08-10. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Presencial; todos os campi; segunda formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-08-10",
+      "endDate": "2026-08-10"
+    },
+    {
+      "id": "kb-168",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da terceira formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "terceira formação",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da terceira formação. Data prevista: 2026-08-17. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Presencial; todos os campi; terceira formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-08-17",
+      "endDate": "2026-08-17"
+    },
+    {
+      "id": "kb-169",
+      "category": "calendario",
+      "title": "Início das aulas presenciais para calouros da quarta formação",
+      "keywords": [
+        "início aulas",
+        "calouros",
+        "quarta formação",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início das aulas presenciais para calouros da quarta formação. Data prevista: 2026-08-24. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 9"
+        }
+      ],
+      "scope": "Presencial; todos os campi; quarta formação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-08-24",
+      "endDate": "2026-08-24"
+    },
+    {
+      "id": "kb-170",
+      "category": "calendario",
+      "title": "Prazo final da matrícula de veteranos",
+      "keywords": [
+        "matrícula",
+        "rematrícula",
+        "veteranos",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final da matrícula de veteranos. Data prevista: 2026-09-04. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Veteranos",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-09-04",
+      "endDate": "2026-09-04"
+    },
+    {
+      "id": "kb-171",
+      "category": "calendario",
+      "title": "Prazo final para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus",
+      "keywords": [
+        "aproveitamento de estudos",
+        "adaptação",
+        "dependência",
+        "regime especial",
+        "mudança de turno",
+        "mudança de turma",
+        "mudança de campus",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final para aproveitamento de estudos, adaptação, dependência, regime especial e mudança de turno, turma ou campus. Data prevista: 2026-09-10. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Presencial e EaD",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-09-10",
+      "endDate": "2026-09-10"
+    },
+    {
+      "id": "kb-172",
+      "category": "calendario",
+      "title": "Reuniões de coordenadores com representantes de turma",
+      "keywords": [
+        "reunião",
+        "representante de turma",
+        "coordenação",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Reuniões de coordenadores com representantes de turma. Data prevista: 2026-09-09 a 2026-09-12. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Graduação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-09-09",
+      "endDate": "2026-09-12"
+    },
+    {
+      "id": "kb-173",
+      "category": "calendario",
+      "title": "Prazo final de cancelamento de dependência",
+      "keywords": [
+        "cancelamento dependência",
+        "cancelar dependência",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de cancelamento de dependência. Data prevista: 2026-09-17. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "Disciplinas presenciais",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-09-17",
+      "endDate": "2026-09-17"
+    },
+    {
+      "id": "kb-174",
+      "category": "calendario",
+      "title": "Avaliações do primeiro bimestre",
+      "keywords": [
+        "prova",
+        "regimental",
+        "avaliação",
+        "primeiro bimestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Avaliações do primeiro bimestre. Data prevista: 2026-09-24 a 2026-09-30. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 10"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-09-24",
+      "endDate": "2026-09-30"
+    },
+    {
+      "id": "kb-175",
+      "category": "calendario",
+      "title": "Prazo final de entrega dos diários do primeiro bimestre",
+      "keywords": [
+        "diários",
+        "lançamento",
+        "primeiro bimestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega dos diários do primeiro bimestre. Data prevista: 2026-10-08. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 11"
+        }
+      ],
+      "scope": "Entrega de diários; não garante visualização da nota",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-10-08",
+      "endDate": "2026-10-08"
+    },
+    {
+      "id": "kb-176",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do primeiro bimestre",
+      "keywords": [
+        "revisão de notas",
+        "revisão de faltas",
+        "primeiro bimestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do primeiro bimestre. Data prevista: 2026-10-09. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 11"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-10-09",
+      "endDate": "2026-10-09"
+    },
+    {
+      "id": "kb-177",
+      "category": "calendario",
+      "title": "Início da autoavaliação institucional",
+      "keywords": [
+        "autoavaliação institucional",
+        "avalie",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Início da autoavaliação institucional. Data prevista: 2026-10-19. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 11"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-10-19",
+      "endDate": "2026-10-19"
+    },
+    {
+      "id": "kb-178",
+      "category": "calendario",
+      "title": "Reuniões de coordenadores com representantes de turma",
+      "keywords": [
+        "reunião",
+        "representante de turma",
+        "coordenação",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Reuniões de coordenadores com representantes de turma. Data prevista: 2026-11-03 a 2026-11-07. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 12"
+        }
+      ],
+      "scope": "Graduação",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-11-03",
+      "endDate": "2026-11-07"
+    },
+    {
+      "id": "kb-179",
+      "category": "calendario",
+      "title": "Prazo final de registro de atividades complementares",
+      "keywords": [
+        "atividades complementares",
+        "horas complementares",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de registro de atividades complementares. Data prevista: 2026-11-12. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 12"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-11-12",
+      "endDate": "2026-11-12"
+    },
+    {
+      "id": "kb-180",
+      "category": "calendario",
+      "title": "Avaliações do segundo bimestre",
+      "keywords": [
+        "prova",
+        "regimental",
+        "avaliação",
+        "segundo bimestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Avaliações do segundo bimestre. Data prevista: 2026-11-26 a 2026-12-02. Confirmar alterações no calendário oficial. Referência: p. 12 (2026.2); a repetição na p. 13 contém erro de ano (2025.2).",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 12"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-11-26",
+      "endDate": "2026-12-02"
+    },
+    {
+      "id": "kb-181",
+      "category": "calendario",
+      "title": "Prazo final de entrega dos diários do segundo bimestre",
+      "keywords": [
+        "diários",
+        "lançamento",
+        "segundo bimestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega dos diários do segundo bimestre. Data prevista: 2026-12-09. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Entrega de diários; não garante visualização da nota",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-09",
+      "endDate": "2026-12-09"
+    },
+    {
+      "id": "kb-182",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas e faltas do segundo bimestre",
+      "keywords": [
+        "revisão de notas",
+        "revisão de faltas",
+        "segundo bimestre",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas e faltas do segundo bimestre. Data prevista: 2026-12-10. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-10"
+    },
+    {
+      "id": "kb-183",
+      "category": "calendario",
+      "title": "Avaliações substitutivas",
+      "keywords": [
+        "substitutiva",
+        "prova substitutiva",
+        "avaliação substitutiva",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Avaliações substitutivas. Data prevista: 2026-12-10 a 2026-12-16. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "CEUMA",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-16"
+    },
+    {
+      "id": "kb-184",
+      "category": "calendario",
+      "title": "Prazo final do relatório semestral de estágio obrigatório",
+      "keywords": [
+        "estágio obrigatório",
+        "relatório de estágio",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final do relatório semestral de estágio obrigatório. Data prevista: 2026-12-14. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Estágio curricular obrigatório",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-14",
+      "endDate": "2026-12-14"
+    },
+    {
+      "id": "kb-185",
+      "category": "calendario",
+      "title": "Prazo final do relatório semestral de estágio não obrigatório",
+      "keywords": [
+        "estágio não obrigatório",
+        "estágio extracurricular",
+        "relatório de estágio",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final do relatório semestral de estágio não obrigatório. Data prevista: 2026-12-18. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Estágio não obrigatório",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-18"
+    },
+    {
+      "id": "kb-186",
+      "category": "calendario",
+      "title": "Prazo final de entrega dos diários da substitutiva",
+      "keywords": [
+        "diários",
+        "lançamento",
+        "substitutiva",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de entrega dos diários da substitutiva. Data prevista: 2026-12-18. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Entrega de diários; não garante visualização da nota",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-18"
+    },
+    {
+      "id": "kb-187",
+      "category": "calendario",
+      "title": "Prazo final de revisão de notas da substitutiva",
+      "keywords": [
+        "revisão de notas",
+        "substitutiva",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Prazo final de revisão de notas da substitutiva. Data prevista: 2026-12-21. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "CEUMA; evento menciona notas, não faltas",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-21",
+      "endDate": "2026-12-21"
+    },
+    {
+      "id": "kb-188",
+      "category": "calendario",
+      "title": "Encerramento do semestre presencial e EaD",
+      "keywords": [
+        "fim semestre",
+        "encerramento semestre",
+        "férias",
+        "2026",
+        "2026.2"
+      ],
+      "content": "Calendário fornecido: Encerramento do semestre presencial e EaD. Data prevista: 2026-12-22. Confirmar alterações no calendário oficial.",
+      "sourceRefs": [
+        {
+          "sourceId": "cal2026",
+          "locator": "p. 13"
+        }
+      ],
+      "scope": "Presencial e EaD",
+      "status": "data_prevista",
+      "year": 2026,
+      "semester": "2026.2",
+      "lastReviewed": "2026-12-02",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-22"
+    }
+  ],
+  "excludedNotes": [
+    {
+      "sourceId": "prouni2024",
+      "reason": "Processo seletivo de 2024: comprovação online, matrícula presencial e datas não generalizáveis; usar somente para entender tipos de documentos e verificar edital atual."
+    },
+    {
+      "sourceId": "reg2000",
+      "reason": "Regimento de 2000, sem confirmação de vigência; contém regras que podem divergir de normas posteriores."
+    },
+    {
+      "sourceId": "ceupi2016",
+      "reason": "Faculdade distinta, campus Teresina e cursos específicos; não indexar."
+    },
+    {
+      "sourceId": "ava_resumo",
+      "reason": "Texto gerado por IA; não confirmar login por CPF/RA, aplicativos ou e-mail de suporte sem fonte primária atual. Tutorial de 2021 consultado em texto; passos de interface e credenciais antigas não devem ser presumidos atuais."
+    },
+    {
+      "sourceId": "ingresso",
+      "reason": "Excluir renda de 20 salários, P-FIES, prazo 28/02, critérios escolares antigos, instruções legadas de inscrição; encaminhar ao edital atual."
+    },
+    {
+      "sourceId": "faq",
+      "reason": "Não afirmar como atuais: número do Regimento digitado 009/20217 ou 009/2027, prazos conflitantes de trancamento, limites FIES de perdões/20%/18 meses, contato telefônico sem confirmação, quantidade de computadores por campus. Fluxo da Nota Técnica 001/2023 sujeito a revisão."
+    },
+    {
+      "sourceId": "cal2026",
+      "reason": "Erro de ano 2025.2 na repetição do evento na p. 13: usar exclusivamente p. 12 para avaliações de 26/11 a 02/12 de 2026. Encontro de Educadores: divergência de dias na p. 8/9; não presumir atividade em 31/07. Não indexar datas comemorativas sem relevância operacional."
+    }
+  ],
+  "legacyCrosswalk": {
+    "commit": "61224e2b9735fcd71aa44ba40474572966a29991",
+    "note": "Correspondência temática com as 35 orientações legadas, não substituição automática; lista vazia significa preservar orientação atual. Calendário é recuperado separadamente por ano/semestre. out-04 tem aviso antigo de que assistente não gera respostas livres; atualizar apenas se exibido como explicação do modo IA.",
+    "items": {
+      "fin-01": [
+        "kb-001"
+      ],
+      "fin-02": [
+        "kb-007"
+      ],
+      "fin-03": [
+        "kb-004"
+      ],
+      "fin-04": [
+        "kb-003"
+      ],
+      "fin-05": [
+        "kb-002"
+      ],
+      "fin-06": [
+        "kb-005"
+      ],
+      "fin-07": [],
+      "not-01": [
+        "kb-038",
+        "kb-046"
+      ],
+      "not-02": [
+        "kb-039",
+        "kb-046"
+      ],
+      "not-03": [
+        "kb-040",
+        "kb-046"
+      ],
+      "not-04": [
+        "kb-041"
+      ],
+      "not-05": [
+        "kb-033"
+      ],
+      "not-06": [
+        "kb-042"
+      ],
+      "not-07": [
+        "kb-043"
+      ],
+      "mat-01": [],
+      "mat-02": [],
+      "mat-03": [
+        "kb-021"
+      ],
+      "mat-04": [
+        "kb-018"
+      ],
+      "mat-05": [
+        "kb-073"
+      ],
+      "mat-06": [
+        "kb-019"
+      ],
+      "doc-01": [
+        "kb-017"
+      ],
+      "doc-02": [
+        "kb-014"
+      ],
+      "doc-03": [
+        "kb-013"
+      ],
+      "doc-04": [
+        "kb-016"
+      ],
+      "doc-05": [
+        "kb-015"
+      ],
+      "coo-01": [
+        "kb-031"
+      ],
+      "coo-02": [
+        "kb-030"
+      ],
+      "coo-03": [
+        "kb-028"
+      ],
+      "coo-04": [
+        "kb-025"
+      ],
+      "coo-05": [
+        "kb-023",
+        "kb-024"
+      ],
+      "coo-06": [],
+      "out-01": [],
+      "out-02": [],
+      "out-03": [],
+      "out-04": []
+    }
+  }
+}

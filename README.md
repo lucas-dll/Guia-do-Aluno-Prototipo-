@@ -1,19 +1,12 @@
-# Guia do Aluno CEUMA · V2.3 · Grupo M16
+# Guia do Aluno CEUMA · V3.0.RE · Grupo M16
 
 Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
-Na avaliação exploratória da V2.1 com dois usuários, ambos avaliaram positivamente a proposta. Na primeira interação, um participante perguntou “E agora?”. A V2.2 reorganiza a entrada para deixar claro como começar. O teste com novos estudantes ainda está pendente.
+O Guia facilita o autoatendimento de calouros diante de dúvidas recorrentes sobre notas, calendário, documentos e serviços. A redução de encaminhamentos à Central é um objetivo do projeto, ainda sem medição. A integração futura ao site institucional ou Portal do Aluno depende de validação e homologação pela Universidade CEUMA.
 
-A página inicial apresenta a identidade do Guia, a pergunta “Como podemos ajudar você?” e quatro atalhos:
+A V3.0.RE abre diretamente no Assistente CEUMA. As quatro sugestões enviam perguntas reais pelo mesmo fluxo do campo de texto. Após o primeiro envio, o histórico toma o centro da página e o campo de mensagem permanece acessível na parte inferior. **Nova conversa** limpa as mensagens e o estado temporário.
 
-- **Acessar e utilizar o AVA** abre a aba AVA.
-- **FIES e ProUni** abre a seleção de programas.
-- **Conhecer o campus** abre os espaços e serviços disponíveis.
-- **Esclarecer outras dúvidas** abre o Assistente CEUMA, com busca e seis categorias. O botão flutuante abre a mesma conversa.
-
-O celular pessoal usa uma coluna e dá prioridade aos atalhos e ao compartilhamento. No desktop e no quiosque, a grade usa duas colunas quando há espaço e o QR geral fica abaixo das ações, ao lado da instrução de continuidade.
-
-A V2.3 refina os cartões, o indicador das abas e as transições das perguntas expansíveis.
+O menu reúne **Abrir AVA** (ambientes por modalidade), **Portal do Aluno** (tela institucional de autenticação), **Conhecer o campus** e **Orientações guiadas**. As orientações antigas, incluindo FIES e ProUni, continuam disponíveis por suas rotas diretas. A interface pessoal oculta o QR no celular e mantém compartilhamento pelo menu quando há um destino válido. O quiosque permanece disponível em `?mode=kiosk`.
 
 ## Executar no notebook (desenvolvimento local)
 
@@ -27,13 +20,75 @@ npm run dev -- --host 0.0.0.0
 
 Use Node.js 20.19+ ou 22.12+. Abra o endereço **Local** mostrado pelo Vite. Deixe o terminal aberto e use `Ctrl+C` para encerrar. Os comandos npm precisam ser executados nesta pasta.
 
+## Como funciona o Assistente CEUMA
+
+O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao fluxo com seis categorias e 35 perguntas. Esse fluxo também continua disponível no quiosque e nos links contextuais. Se houver erro ou limite no serviço, o assistente oferece nova tentativa e acesso ao modo guiado. A função em `api/chat.js` usa a Groq no servidor. A integração está habilitada para Preview e Production quando a credencial do ambiente está configurada.
+
+O frontend envia a pergunta e até três pares recentes de mensagens para `POST /api/chat`. O servidor separa as dúvidas relacionadas, resolve localmente datas, cálculos e orientações com regras documentadas e faz no máximo uma chamada à Groq para o restante. A seleção usa até três registros por pedido, com limite de seis registros e 5.600 bytes no JSON de contexto. A primeira evidência de cada dúvida tem prioridade.
+
+### Continuidade e evidências
+
+O estado da conversa fica em memória no navegador, é assinado pelo servidor e expira em 30 minutos. O assistente guarda o ano confirmado separadamente de um ano sugerido. Assim, após confirmar um ano, é possível escolher os dois semestres ou apenas um. Perguntas com cálculo e calendário podem manter os dois esclarecimentos pendentes. O servidor pode recuperar o assunto pelas palavras recentes do estudante, mas não trata respostas antigas da IA como fonte.
+
+A busca distingue procedimentos próximos, como aproveitamento convencional, disciplina isolada, extraordinário aproveitamento e regras ligadas ao FIES. O cálculo usa as duas médias bimestrais completas e compara a frequência declarada com a regra documentada quando aplicável. A progressão continua condicionada aos demais requisitos.
+
+O servidor verifica se os IDs citados pela Groq pertencem às evidências recuperadas, avalia alegações específicas e exibe apenas referências dos trechos aproveitados. Números declarados pelo estudante não são regras institucionais. A contingência usa linguagem voltada ao estudante, com indicação de insuficiência de informação ou indisponibilidade quando aplicável. O código registra identificadores de registros e motivos técnicos, sem registrar perguntas ou respostas.
+
+### Atualizar a base de conhecimento
+
+`server/knowledge/ceuma.json` contém a curadoria candidata, com 83 registros gerais e 105 eventos de 2026 e 2027. O arquivo fica no servidor. Ao atualizar, preserve os identificadores estáveis, os estados de verificação, as ressalvas, os localizadores de origem e a correspondência com as 35 orientações guiadas. A validação executada ao carregar a base e em `npm test` verifica referências, estados, datas e correspondências. Os testes de contagem documentam a edição atual e precisam acompanhar uma futura expansão.
+
+`retrieval.js` normaliza a pergunta, pondera títulos, palavras-chave e conteúdo, aceita sinônimos e erros simples e aplica o escopo dos registros. `calendar.js` resolve referências a partir da data em America/Fortaleza, consulta apenas os períodos pedidos e monta a resposta a partir das datas registradas. O backend escolhe links e localizadores de páginas e artigos. A curadoria e as versões exatas dos PDFs de calendário ainda aguardam confirmação institucional.
+
+### Testar a função localmente
+
+Instale as dependências do projeto, vincule a CLI do Vercel ao projeto existente e rode:
+
+```bash
+npm install
+npx vercel link
+npx vercel env pull .env.local --environment=preview --git-branch=feature/v3.0-ai
+npx vercel dev
+```
+
+Se já houver um `.env.local`, preserve seus ajustes locais antes de baixar valores. A CLI pode exigir acesso ao projeto. Variáveis sensíveis podem ser ocultadas no download. Se a chave já estiver configurada como sensível, teste no deployment **Preview** ou use localmente uma credencial de teste autorizada, guardada somente em `.env.local`. Use o nome `GROQ_API_KEY`, sem prefixo `VITE_`. Nunca copie a chave para o GitHub, console ou chat. O comando `npm run dev` sozinho não executa a função.
+
+No Preview da branch `feature/v3.0-ai`, abra o assistente, pergunte **“Onde encontro a segunda via do boleto?”** e faça **“Quais dados devo conferir antes de pagar?”** como complemento. Confira a identificação **Assistente CEUMA · IA**, a fonte e o modo guiado. Pergunte também **“Quando é a substitutiva de 2026.2?”** e depois **“E a de 2027.2?”** para conferir a separação dos calendários. Veja a [documentação do Vercel Dev](https://vercel.com/docs/cli/dev) e a [documentação do Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b).
+
+### Configurar e manter a integração
+
+| Variável | Onde usar | Finalidade |
+| --- | --- | --- |
+| `GROQ_API_KEY` | Servidor Vercel ou `.env.local` para `vercel dev` | Credencial por ambiente. |
+| `GROQ_MODEL` | Servidor, opcional | Define outro modelo compatível. O padrão é `qwen/qwen3.8-27b`. |
+| `VITE_GUIA_URL` | Compilação Vite e ambiente do Vercel | URL de compartilhamento. Use o domínio público em Production. |
+| `VITE_KIOSK_IDLE_SECONDS` | Compilação Vite, opcional | Intervalo de inatividade do quiosque. |
+
+A chave cadastrada tem validade informada de 30 dias. Renove antes do vencimento, cadastre a sucessora no ambiente correspondente, gere novo deploy e valide antes de revogar a anterior. A base não aprende com conversas. Toda atualização exige curadoria, revisão das fontes e nova compilação.
+
+### Diagnosticar a Groq
+
+Nos logs da função, filtre por `[ceuma-chat]` e agrupe pelo campo `trace`. A etapa `config` indica se a chave está disponível e se o identificador do modelo tem formato válido. Os logs registram status, modelo, latência, tokens, tamanho do texto, motivo de término e contadores de cota disponíveis. Credenciais, perguntas, respostas, raciocínio e corpos brutos ficam fora dos logs.
+
+A função usa `max_completion_tokens: 1024`, `temperature: 0.3` e `stream: false`. Para o Qwen 3.8 27B, usa `reasoning_effort: "none"`. `GROQ_MODEL` é opcional. Ao substituir o padrão, escolha um modelo de chat listado no [plano gratuito](https://console.groq.com/docs/rate-limits). Cada consulta faz uma única chamada. Em caso de HTTP 429, a função devolve o `Retry-After` da Groq quando disponível e respeita a espera naquela instância. O modo guiado continua acessível.
+
+Para validar estabilidade, teste no Preview autenticado cinco perguntas seguidas cobertas pela base, incluindo uma pergunta complementar. Confirme que cada uma tem resposta completa e pertinente, fontes institucionais e evento `upstream_answer`.
+
+### Privacidade e limites da demonstração
+
+A aplicação guarda a conversa apenas em memória e não registra mensagens completas em logs. Quando precisa gerar uma resposta, o servidor envia à Groq a pergunta, os trechos selecionados da base e o histórico recente pertinente. Consultas resolvidas pelo servidor, como datas de calendário, ficam fora dessa chamada. Evite enviar CPF, matrícula, senhas, dados bancários e outros dados pessoais. A função bloqueia alguns formatos de dados pessoais evidentes, mas não consegue detectar todos. O responsável habilitou **Zero Data Retention (ZDR)** globalmente e para as APIs de inferência da Groq. Essa configuração do provedor tem escopo próprio e não comprova ausência de retenção em toda a infraestrutura nem conformidade integral com a LGPD. Consulte a [política de dados da Groq](https://console.groq.com/docs/your-data).
+
+O endpoint aceita JSON de mesma origem, até 32 KiB por requisição e 900 caracteres na pergunta. O backend tem até 45 segundos para a consulta. O navegador aguarda até 55 segundos e a função do Vercel tem limite de 60 segundos. O limite em memória é de 6 requisições por origem de rede identificada por minuto, em até 60 requisições totais por minuto e 4 simultâneas **por instância**. Clientes sem identificação compartilham uma cota. Em ambiente serverless, novas instâncias e reinícios têm contadores próprios. Esses limites não constituem um controle global de abuso ou consumo de cotas. Monitore os limites do provedor antes de ampliar a divulgação. O plano e as regras de firewall do projeto devem ser verificados antes de ativar qualquer limite adicional no Vercel. O serviço gratuito pode ficar indisponível ou limitar consultas. Nesses casos, use o modo guiado.
+
 ## QR Code e acesso pelo celular
 
 ### Guia publicado no Vercel
 
 Abra o [Guia do Aluno CEUMA](https://guia-do-aluno-omega.vercel.app/) no navegador ou escaneie o QR exibido no desktop. O celular pode usar outra rede Wi-Fi ou dados móveis (4G/5G). Basta ter Internet para acessar o endereço público. O notebook e o servidor Vite podem ficar desligados.
 
-O QR geral abre a página inicial. Um QR contextual abre a orientação exibida no quiosque em modo pessoal, sem o parâmetro `mode=kiosk`. O código é gerado no navegador com base no endereço da página. Se quiser fixar o domínio, configure `VITE_GUIA_URL=https://guia-do-aluno-omega.vercel.app/` no ambiente **Production** do Vercel. Caso a variável já esteja configurada com IP local ou domínio antigo, corrija ou remova o valor e gere uma nova compilação. Em **Preview**, deixar a variável vazia permite que o QR aponte para o próprio endereço da prévia. O celular precisa ter acesso a esse endereço se houver proteção no preview. Consulte a [documentação dos ambientes do Vercel](https://vercel.com/docs/deployments/environments).
+O QR geral, o link alternativo e o compartilhamento abrem a entrada do mesmo deployment. O Guia usa `VITE_GUIA_URL` quando o endereço HTTPS pertence ao ambiente atual. Se a variável estiver vazia, inválida ou indicar outra publicação, usa o endereço HTTPS aberto no navegador, desde que seja um alias conhecido do projeto ou anunciado pelo Vercel na compilação. A URL do QR descarta parâmetros de consulta e fragmentos.
+
+No Preview da branch feature/v3.0-ai, não é necessário configurar VITE_GUIA_URL para o QR funcionar no alias da branch. Uma configuração de produção no Preview é ignorada e o aviso informa que o Vercel ainda pode exigir autenticação no celular. A UI mantém o QR oculto no celular, e o modo quiosque continua usando seus QRs contextuais. Em Production, configure `VITE_GUIA_URL=https://guia-do-aluno-omega.vercel.app/`. [Variáveis de sistema do Vercel](https://vercel.com/docs/environment-variables/system-environment-variables)
 
 ### Teste local antes de publicar
 
@@ -73,7 +128,9 @@ Mantenha notebook ligado, sem suspensão, terminal aberto e aparelhos na mesma r
 ## Conteúdo e organização
 
 - `src/main.jsx`: navegação, sessão, preferências e aviso de inatividade.
-- `src/components/HomePage.jsx` e `home-page.css`: identidade, cartões, QR geral e compartilhamento responsivo.
+- `src/components/AssistantHome.jsx`, `AiChat.jsx` e `assistant-home.css`: entrada da conversa, mensagens, acessos rápidos, QR e compartilhamento no modo pessoal.
+- `server/chat.js` e `server/knowledge/`: integração Groq, recuperação RAG, planejamento de múltiplas intenções, estado assinado e validação de evidências.
+- `src/components/HomePage.jsx` e `home-page.css`: entrada legada utilizada pelo quiosque.
 - `src/GuidePages.jsx`: conteúdo confirmado do AVA e fluxo FIES/ProUni, reaproveitando as listas expansíveis.
 - `src/components/Chatbot.jsx`: categorias, pesquisa, histórico em memória e respostas.
 - `src/components/Shared.jsx`: QR contextual, links oficiais, fontes, compartilhamento e feedback.
@@ -110,7 +167,7 @@ O componente já prevê seleção, ampliação/redução, rolagem nativa por toq
 
 O registro fica desligado por padrão. Para testes acadêmicos, abra o guia com `?mode=test` e ative a opção em **Feedback dos testes acadêmicos**, ao final da página. São salvos somente ID, categoria, modo, resposta sim/não e horário, limitados aos 500 últimos eventos deste navegador. A opção volta a desligada ao reiniciar a sessão. Use **Apagar registros locais** para remover os eventos.
 
-Nada é transmitido. Não armazenamos pesquisa, histórico completo, credenciais ou documentos. O histórico do assistente fica apenas na memória enquanto a sessão está aberta; não sobrevive a recarregar a página. Fechar ou minimizar preserva o atendimento e seus feedbacks em memória; Reiniciar atendimento o limpa.
+O feedback fica neste navegador. Na conversa com IA, a função transmite a pergunta, o histórico pertinente e os trechos recuperados à Groq quando precisa gerar uma resposta. O histórico da sessão fica em memória e se perde ao recarregar a página. Fechar ou minimizar preserva o atendimento durante a sessão. **Reiniciar atendimento** limpa a conversa.
 
 Esses dados não são métricas centralizadas, não agregam todos os dispositivos e não comprovam redução de filas. “Esclareceu” não significa pagamento, requerimento ou procedimento concluído.
 
@@ -122,21 +179,23 @@ npm test
 
 Esse comando compila e executa a suíte essencial com Node e jsdom. Dependências de teste (`jsdom`, `jsqr`, `@resvg/resvg-js`) ficam em `devDependencies`; não integram o código entregue ao navegador.
 
-A suíte inclui regressão para a transição de abas da V2.3 e a preferência por movimento reduzido. Também cobre: os quatro atalhos, abertura do mesmo assistente pelo cartão e pelo botão flutuante, histórico preservado, retorno de foco e decodificação do QR geral. A suíte também verifica compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
+A suíte cobre as rotas legadas, o modo quiosque, as 35 orientações guiadas, os QRs, o histórico, as fontes, o Markdown e o tratamento de erros. A regressão também cobre composição de intenções, notas e frequência em frases naturais, seleção de fontes por escopo, contingência e decodificação do QR com destino compatível.
 
-**Não executado:** inspeção visual real nas resoluções 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080, toque real, teclado virtual, leitor de tela, navegação nativa por Tab/Enter/Espaço e leitura física do QR por smartphone. O acesso ao navegador do ambiente estava indisponível. jsdom não faz layout; os estilos responsivos não substituem essas verificações. O teste de Escape foi realizado no DOM simulado.
+Os testes de layout no Chrome usam respostas simuladas. A validação real pode ser feita no endereço público ou no Preview autenticado. Leitura física de QR por smartphone, uso em dispositivos reais e leitor de tela são verificações separadas.
 
 Permanecem pendentes: planta e trajetos reais; horários e regras dos serviços da unidade; canais específicos de alguns procedimentos; vigência e abrangência das normas antigas. O guia não realiza login, pagamento, consulta a dados acadêmicos reais, abertura de requerimentos ou envio de documentos.
 
 ## Roteiro de demonstração
 
-1. **Financeiro:** Assistente → Financeiro → pagamento ainda em aberto → Não, ainda preciso de ajuda → acessos oficiais.
-2. **Acadêmico:** Notas e frequência → nota diferente da prova → comparar retificação/revisão → fonte histórica e ressalva de vigência.
-3. **Pesquisa:** digitar “checkpoint” → escolher uma pergunta sugerida.
-4. **Programas:** ProUni → inscrição ou pré-seleção → orientação → feedback e encaminhamento.
-5. **Celular:** abrir a versão publicada com `?mode=kiosk#chat/fin-02` → escanear usando Wi-Fi ou dados móveis → confirmar a mesma orientação em modo pessoal.
-6. **Campus:** consultar os serviços e o estado de preparação do mapa, sem localizações inventadas.
-7. **Inatividade:** deixar o painel parado → observar o aviso → continuar ou aguardar a limpeza.
+1. **Conversa:** selecione **Como tiro a segunda via do boleto?** no endereço publicado e confira a resposta e as fontes.
+2. **Cálculo e calendário:** pergunte a nota necessária para passar, informe as duas médias bimestrais e confirme o semestre ao perguntar sobre a data da substitutiva.
+3. **AVA:** pergunte onde ver atividades, informe sua modalidade e depois pergunte como recuperar a senha.
+4. **Contingência:** abra **Menu → Orientações guiadas**, escolha Financeiro e confira uma orientação mesmo sem a IA.
+5. **Campus e QR:** confira o estado do mapa. No desktop, verifique o destino exibido antes de compartilhar.
+
+## Referências de rollback
+
+A tag `backup/v2.3.1-pre-re` identifica a versão estável anterior. A tag `backup/v3.0-rc.2-pre-re` identifica a candidata pré-release. Em caso de falha crítica em produção, restaure o deploy estável pelo Vercel e sincronize a branch com um commit de reversão.
 
 ## Colaboração pelo GitHub
 

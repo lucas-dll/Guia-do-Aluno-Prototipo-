@@ -1,6 +1,8 @@
 // Conferência em 30/11/2026: disponibilidade do endereço não comprova vigência da regra.
 const source = (label, url, status, note, authenticated = false) => ({ label, url, status, note, authenticated, lastChecked: '2026-11-30' });
 export const officialLinks = {
+  avaEnvironments: {label:'Ambientes AVA CEUMA',url:'https://aluno.ceuma.br/ambientes-ava.html',
+    status:'documentacao-publica',note:'Página oficial que reúne os ambientes por modalidade.',lastChecked:'2026-12-02'},
   quick: source('Acessos rápidos do CEUMA', 'https://aluno.ceuma.br/', 'documentacao-publica', 'Página consultada: Área do Aluno, Rematrícula, Agendamento, Biblioteca e Boleto. Serviços individuais dependem de identificação.', true),
   portal: source('Portal do Aluno', 'https://portaldoaluno.grupoceuma.com.br/', 'documentacao-publica', 'Tela de acesso consultada. Procedimentos após autenticação não foram verificados.', true),
   ava: source('Abrir o AVA', 'https://ead.ceuma.br/', 'documentacao-publica', 'Tela de acesso consultada; orientações internas baseadas nas capturas do grupo de 18/11/2026.', true),
