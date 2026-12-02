@@ -33,6 +33,12 @@ O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao f
 
 O frontend envia a pergunta e até três pares recentes de mensagens para `POST /api/chat`. Para consultas de calendário, o servidor responde com as datas estruturadas. Para as demais, a Groq recebe até três trechos relevantes e apenas o histórico pertinente, com limite de 5600 bytes no JSON de contexto. Quando faltam dados, o guia pede esclarecimento ou encaminha aos acessos institucionais.
 
+### Conversa na Beta 2
+
+O assistente resolve localmente esclarecimentos sobre calendário, acesso ao AVA e cálculo de nota. Após uma pergunta de esclarecimento, a conversa guarda a etapa no estado em memória do navegador. O servidor assina esse estado, que expira em 30 minutos e não vai para a Groq. Respostas curtas como “presencial”, “2027.1” e “sim” são interpretadas no assunto ativo. A memória da sessão é apagada com o reinício do atendimento.
+
+A substitutiva é calculada a partir das duas médias bimestrais completas, quando confirmada a regra geral das disciplinas presenciais teóricas ou teórico-práticas. A referência é a Resolução CEPE 182/2023. Disciplinas com regras específicas são encaminhadas para confirmação com docente ou coordenação. As respostas aceitam Markdown simples. Os links clicáveis aparecem nas fontes escolhidas pelo servidor.
+
 ### Atualizar a base de conhecimento
 
 `server/knowledge/ceuma.json` contém a curadoria candidata, com 83 registros gerais e 105 eventos de 2026 e 2027. O arquivo fica no servidor. Ao atualizar, preserve os identificadores estáveis, os estados de verificação, as ressalvas, os localizadores de origem e a correspondência com as 35 orientações guiadas. A validação executada ao carregar a base e em `npm test` verifica referências, estados, datas e correspondências. Os testes de contagem documentam a edição atual e precisam acompanhar uma futura expansão.

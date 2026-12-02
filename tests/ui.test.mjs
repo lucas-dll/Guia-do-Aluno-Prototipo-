@@ -315,3 +315,42 @@ test('IA envia por Enter, impede duplicação, mantém contexto e oferece contin
     assert.equal(d.querySelectorAll('.ai-chat .chat-entry').length,0);
   } finally {close();}
 });
+
+test('Chat formata Markdown simples sem ativar HTML, imagens ou links e mantém fontes oficiais', async ()=>{
+  const {w,d,close} = await boot();
+  try {
+    assert.match(script,/ai-answer-text/);
+    d.querySelector('.chat-launcher').click();
+    await tick();
+    let packet;
+    w.fetch = async (_url,options)=>{
+      packet = JSON.parse(options.body);
+      return {ok:true,json:async()=>({
+        kind:'guidance',
+        answer:'**Média** e *frequência*.\nLinha seguinte: (5 + 8) / 2 = 6,5.\n\n1. Primeiro\n2. Segundo\n\n- Uma\n- Duas\n\n<img src="https://exemplo.test/imagem" onerror="alert(1)">\n[Link malicioso](javascript:alert(1))\n![Imagem externa](https://exemplo.test/imagem)',
+        sourceRefs:[{id:'kb:quick',label:'Acessos rápidos',url:'https://aluno.ceuma.br/'}],
+        continuation:'estado-assinado-simulado',
+      })};
+    };
+    const draft = d.querySelector('.ai-composer textarea');
+    async function send(value) {
+      Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value').set.call(draft,value);
+      draft.dispatchEvent(new w.Event('input',{bubbles:true}));
+      await tick();
+      draft.form.requestSubmit();
+      await tick();
+    }
+    await send('Teste de formatação');
+    const answer = d.querySelector('.ai-answer-text');
+    assert.equal(answer.querySelector('strong').textContent,'Média');
+    assert.equal(answer.querySelector('em').textContent,'frequência');
+    assert.equal(answer.querySelectorAll('ol li').length,2);
+    assert.equal(answer.querySelectorAll('ul li').length,2);
+    assert(answer.querySelector('br'));
+    assert.match(answer.textContent,/\(5 \+ 8\) \/ 2 = 6,5/);
+    assert.equal(answer.querySelector('a,img,script,[onerror]'),null);
+    assert.equal(d.querySelector('.ai-sources a').href,'https://aluno.ceuma.br/');
+    await send('Sim.');
+    assert.equal(packet.continuation,'estado-assinado-simulado');
+  } finally {close();}
+});

@@ -1,5 +1,6 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {OfficialLink} from './Shared.jsx';
+import {ChatMarkdown} from './ChatMarkdown.jsx';
 import './ai-chat.css';
 
 const MAX_MESSAGE = 900;
@@ -15,7 +16,7 @@ const errors = {
 function Answer({reply, navigate}) {
   return <article className="chat-message assistant-message">
     <span className="chat-speaker">Assistente CEUMA · {reply.kind === 'ai' ? 'IA' : 'Orientação do guia'}</span>
-    <p className="ai-answer-text">{reply.answer}</p>
+    <ChatMarkdown text={reply.answer}/>
     {!!(reply.sourceRefs?.length || reply.sourceIds?.length) && <div className="ai-sources">
       <strong>Fontes do guia</strong>
       {reply.sourceRefs?.length
@@ -68,7 +69,7 @@ export default function AiChat({visible, onGuided, navigate}) {
         method:'POST',
         headers:{'content-type':'application/json'},
         signal:controller.signal,
-        body:JSON.stringify({message,history}),
+        body:JSON.stringify({message,history,continuation:turns.at(-1)?.reply.continuation}),
       });
       const reply = await response.json().catch(() => null);
       if (request.current !== controller) return;
@@ -128,7 +129,7 @@ export default function AiChat({visible, onGuided, navigate}) {
       </p>
     </div>
     <form className="ai-composer" onSubmit={submit}>
-      <p id="ai-chat-privacy">A pergunta e o histórico recente são enviados ao serviço de IA. Evite CPF, matrícula, senhas e outros dados pessoais.</p>
+      <p id="ai-chat-privacy">Quando é preciso gerar uma resposta, a pergunta e o contexto pertinente são enviados ao serviço de IA. Evite CPF, matrícula, senhas e outros dados pessoais.</p>
       <div className="ai-composer-row">
         <textarea ref={draftInput} aria-label="Sua dúvida" aria-describedby="ai-chat-privacy" rows={2} value={draft} maxLength={MAX_MESSAGE}
           placeholder="Digite sua dúvida..." onChange={event => setDraft(event.target.value)}

@@ -1,5 +1,10 @@
 .ai-chat { display:flex; flex:1; flex-direction:column; min-height:0; }
-.ai-answer-text, .ai-user-text { white-space:pre-wrap; }
+.ai-answer-text, .ai-user-text, .ai-sources { min-inline-size:0; overflow-wrap:anywhere; }
+.ai-user-text { white-space:pre-wrap; }
+.ai-answer-text { display:grid; gap:.55rem; line-height:1.5; }
+.ai-answer-text p, .ai-answer-text ul, .ai-answer-text ol { margin:0; }
+.ai-answer-text ul, .ai-answer-text ol { padding-inline-start:1.4em; }
+.ai-answer-text li + li { margin-block-start:.2em; }
 .ai-sources { margin-top:14px; border-top:1px solid #c7d5de; padding-top:8px; font-size:.875rem; }
 .ai-sources .guide-action { display:flex; }
 .ai-processing span { display:inline-block; animation:ai-pulse 1s ease-in-out infinite alternate; }

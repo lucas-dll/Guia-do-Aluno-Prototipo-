@@ -885,7 +885,7 @@
         "substitutiva",
         "segunda chamada"
       ],
-      "content": "Disciplinas presenciais em geral têm duas avaliações bimestrais e uma substitutiva; há exceções para disciplinas semipresenciais, práticas, extensionistas, estágios e TCC. A substitutiva pode substituir uma nota inferior dos bimestres; se for menor, mantém-se a situação anterior. É uma por disciplina por semestre e abrange conteúdo ministrado no semestre, conforme art. 13.",
+      "content": "Disciplinas presenciais em geral têm duas avaliações bimestrais e uma substitutiva; há exceções para disciplinas semipresenciais, práticas, extensionistas, estágios e TCC. Na regra geral, a substitutiva pode substituir a menor média bimestral completa se for vantajosa; se não melhorar a média, mantém-se a situação anterior. É uma por disciplina por semestre e abrange conteúdo ministrado no semestre, conforme art. 13.",
       "sourceRefs": [
         {
           "sourceId": "cepe182",
@@ -908,7 +908,7 @@
         "nota baixa",
         "substitutiva"
       ],
-      "content": "A substitutiva é prevista para ausência em regimental, média insuficiente ou aluno insatisfeito com a média (neste último caso deve avisar ao docente). Substitui apenas a menor nota, se vantajosa, observadas as particularidades da disciplina.",
+      "content": "A substitutiva é prevista para ausência em regimental, média insuficiente ou aluno insatisfeito com a média (neste último caso deve avisar ao docente). Substitui apenas a menor média bimestral completa, se vantajosa, observadas as particularidades da disciplina.",
       "sourceRefs": [
         {
           "sourceId": "cepe182",
@@ -955,11 +955,11 @@
         "75% frequência",
         "faltas"
       ],
-      "content": "Em disciplinas teóricas e teórico-práticas, frequência mínima de 75% e média igual ou superior a 7,0. Disciplina prática, curricularização da extensão e estágio obrigatório exigem frequência integral. Disciplinas teóricas semipresenciais têm exceção de controle de frequência em encontros presenciais; sua aprovação se refere à nota da única regimental ou substitutiva. Medicina tem regras específicas.",
+      "content": "Em disciplinas teóricas e teórico-práticas, frequência mínima de 75% e média igual ou superior a 7,0. O art. 27, III (p. 9), define a média aritmética das duas médias bimestrais ou após a substitutiva, quando aplicável: (N1 + N2) / 2. Na regra geral, se a substitutiva substituir a menor média bimestral, a nota necessária para média 7,0 é 14 menos a maior média bimestral. O cálculo usa médias bimestrais completas. Disciplina prática, curricularização da extensão e estágio obrigatório exigem frequência integral. Disciplinas teóricas semipresenciais têm exceção de controle de frequência em encontros presenciais; sua aprovação se refere à nota da única regimental ou substitutiva. Medicina tem regras específicas.",
       "sourceRefs": [
         {
           "sourceId": "cepe182",
-          "locator": "arts. 26–28, pp. 9–10"
+          "locator": "arts. 26–28, pp. 9–10; art. 27, III, p. 9"
         }
       ],
       "scope": "Graduação presencial; Medicina tem normas específicas",

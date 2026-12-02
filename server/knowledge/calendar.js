@@ -7,12 +7,17 @@ const dateParts = new Intl.DateTimeFormat('pt-BR',{timeZone:policy.timezone,year
 const longDate = new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 const records = knowledge.records.filter(item=>item.category === 'calendario');
 const caveat = 'Datas previstas no calendário fornecido, sujeitas a alterações. A versão mais recente ainda não foi confirmada.';
-const clarification = answer => ({answer,sourceIds:['calendar'],sourceRefs:[]});
+const clarification = (answer, missing) => ({answer,sourceIds:missing ? [] : ['calendar'],sourceRefs:[],missing});
 const temporal = /\b(?:quando|data|periodo|prazo|proxim[ao]s?|calendario|ate que dia|em que dia)\b/;
 
 function todayInFortaleza(clock) {
   const parts = Object.fromEntries(dateParts.formatToParts(clock).map(({type,value})=>[type,value]));
   return {year:Number(parts.year),semester:Number(parts.month) <= 6 ? 1 : 2,iso:parts.year + '-' + parts.month + '-' + parts.day};
+}
+
+export function currentCalendarPeriod(clock) {
+  const {year,semester} = todayInFortaleza(clock);
+  return policy.supportedYears.includes(year) ? year + '.' + semester : null;
 }
 
 function periodOf(value, today) {
@@ -169,10 +174,10 @@ export function resolveCalendar(message, history, clock) {
     if (unsupported && /\bcalendario\b/.test(q)) {
       return clarification('Não tenho o calendário de ' + unsupported.year + ' na base do guia. Consulte o calendário oficial do CEUMA.');
     }
-    return /\bcalendario\b/.test(q) ? clarification('Qual evento, ano e semestre do calendário você quer consultar?') : null;
+    return /\bcalendario\b/.test(q) ? clarification('Qual evento, ano e semestre do calendário você quer consultar?','event') : null;
   }
   if (/\bceupi\b/.test(q)) return clarification('A base do guia cobre o calendário do CEUMA. Consulte o calendário da sua instituição para esse evento.');
-  if (current.ambiguous) return clarification('Qual ano e semestre você quer consultar? Se quiser comparar períodos, indique os dois.');
+  if (current.ambiguous) return clarification('Qual ano e semestre você quer consultar? Se quiser comparar períodos, indique os dois.','ambiguousPeriod');
   if (intent === 'publication') {
     return clarification('Não encontrei uma data confirmada de publicação de notas. O prazo de entrega dos diários não garante que a nota estará disponível. Confira pelo Portal do Aluno.');
   }
@@ -181,7 +186,7 @@ export function resolveCalendar(message, history, clock) {
     ? (previousPeriod ?? [{year:today.year}]).map(({year})=>({year,semester:current.semester}))
     : previousPeriod);
   const next = /\bproxim[ao]s?\b/.test(q) && !/\bproxim[ao]s? (?:ano|semestre)\b/.test(q);
-  if (!effective && !next) return clarification('Qual ano e semestre você quer consultar? Por exemplo, 2026.2 ou 2027.1.');
+  if (!effective && !next) return clarification('Qual ano e semestre você quer consultar? Por exemplo, 2026.2 ou 2027.1.','period');
   const periods = effective ?? [{year:today.year}];
   const groups = [];
   const selected = [];
@@ -217,19 +222,19 @@ export function resolveCalendar(message, history, clock) {
     }
     if (intent === 'classes' && !scope.mixedModalities) {
       const modalities = new Set(matches.map(item=>scopeOf(item.title).modality));
-      if (modalities.size > 1 && !scope.modality) return clarification('Você estuda na modalidade presencial ou EaD?');
+      if (modalities.size > 1 && !scope.modality) return clarification('Você estuda na modalidade presencial ou EaD?','modality');
       if (matches.filter(item=>item.semester === matches[0].semester).length > 1 &&
         modalities.has('presencial') && !audience.formation) {
         return clarification(audience.group ? 'Qual é a formação da sua turma (primeira, segunda, terceira ou quarta)?' :
-          'Você é veterano ou calouro? Para calouros presenciais, informe também a formação da turma.');
+          'Você é veterano ou calouro? Para calouros presenciais, informe também a formação da turma.',audience.group ? 'formation' : 'audience');
       }
     }
     if (next) matches = matches.slice(0,1);
     if (intent === 'enrollment' && !audience.group && matches.some(item=>audienceOf(normalize(item.title)).group)) {
-      return clarification('O calendário indica prazos por público. Você é veterano ou calouro?');
+      return clarification('Você é veterano ou calouro?','audience');
     }
     if (matches.length > 5 || selected.length + matches.length > 8) {
-      return clarification('Qual semestre, bimestre ou público desse evento você quer consultar?');
+      return clarification('Qual semestre, bimestre ou público desse evento você quer consultar?','details');
     }
     selected.push(...matches);
     groups.push(...matches.map(item=>formatEvent(item,today)));
