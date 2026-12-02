@@ -4,9 +4,11 @@ import {officialLinks} from '../src/data/officialLinks.js';
 import {normalize, searchQuestions} from '../src/utils/searchQuestions.js';
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
-const FREE_ROUTER = 'openrouter/free';
-const FREE_FALLBACK = 'recursive/flint-v1.0:free';
+const DEFAULT_MODEL = 'google/gemma-4-26b-a4b-it:free';
+const DEFAULT_FALLBACK_MODEL = 'openrouter/free';
 const PROVIDER_POLICY = {data_collection:'deny',max_price:{prompt:0,completion:0,request:0,image:0}};
+const MAX_TOKENS = 1024;
+const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}\/[a-z0-9][a-z0-9._-]{0,100}(?::[a-z0-9_-]{1,24})?$/;
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_HISTORY = 6;
 const WINDOW_MS = 60_000;
@@ -81,6 +83,38 @@ const knownCodes = new Set(['invalid_request_error','invalid_request','unsupport
 const terminalCodes = new Set([401,402,403,429,'invalid_api_key','authentication_error','insufficient_quota',
   'permission_denied','rate_limit_exceeded','content_filter']);
 const finishReasons = new Set(['stop','length','content_filter','error','tool_calls']);
+const nativeFinishReasons = new Set([...finishReasons,'STOP','MAX_TOKENS','SAFETY','RECITATION','OTHER',
+  'end_turn','max_tokens','stop_sequence','tool_use','completed','eos_token']);
+const tokenLimitReasons = new Set(['MAX_TOKENS','max_tokens','length']);
+
+function freeModel(value, fallback) {
+  const id = value?.trim();
+  return id === DEFAULT_FALLBACK_MODEL || (id?.endsWith(':free') && MODEL_ID.test(id)) ? id : fallback;
+}
+
+function responseMetadata(choice, usage) {
+  const content = choice?.message?.content;
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+  return {
+    finishReason:finishReasons.has(choice?.finish_reason) ? choice.finish_reason : null,
+    nativeFinishReason:nativeFinishReasons.has(choice?.native_finish_reason) ? choice.native_finish_reason : null,
+    contentPresent:content != null,
+    contentLength:typeof content === 'string' ? content.length : null,
+    hasReasoning:Boolean(choice?.message?.reasoning || choice?.message?.reasoning_details?.length),
+    promptTokens:count(usage?.prompt_tokens),
+    completionTokens:count(usage?.completion_tokens),
+    reasoningTokens:count(usage?.completion_tokens_details?.reasoning_tokens),
+    cost:Number.isFinite(usage?.cost) && usage.cost >= 0 ? usage.cost : null,
+  };
+}
+
+function emptyAnswerReason(choice, content, metadata) {
+  if (!choice) return 'missing_choice';
+  if (metadata.contentPresent && typeof content !== 'string') return 'unsupported_content_type';
+  if (metadata.finishReason === 'length' || tokenLimitReasons.has(metadata.nativeFinishReason)) return 'token_limit';
+  if (!metadata.contentPresent) return 'missing_content';
+  return content.trim() ? 'filtered_text' : 'blank_content';
+}
 
 function safeCode(value) {
   if ((typeof value === 'number' || typeof value === 'string') && /^\d{3}$/.test(String(value))) return Number(value);
@@ -106,11 +140,11 @@ function readProviderCode(error) {
   }
 }
 
-async function complete({fetcher, token, startedAt, timeout, data, log}) {
+async function complete({fetcher, token, startedAt, timeout, data, model, fallbackModel, log}) {
   const attempts = [
-    {model:FREE_ROUTER, messages:[{role:'system',content:SYSTEM},{role:'user',content:data}]},
+    {model, messages:[{role:'system',content:SYSTEM},{role:'user',content:data}]},
     // Some free endpoints accept a user message but reject a separate system role.
-    {model:FREE_FALLBACK, messages:[{role:'user',content: SYSTEM + '\n\nDados da consulta (JSON):\n' + data}]},
+    {model:fallbackModel, messages:[{role:'user',content: SYSTEM + '\n\nDados da consulta (JSON):\n' + data}]},
   ];
   const unavailable = {status:503,error:'unavailable'};
   const timedOut = {status:504,error:'timeout'};
@@ -128,15 +162,14 @@ async function complete({fetcher, token, startedAt, timeout, data, log}) {
     const attemptMs = Math.max(1, Math.floor(index === 0 ? Math.min(remaining, timeout * FIRST_ATTEMPT_SHARE) : remaining));
     const signal = AbortSignal.timeout(attemptMs);
     const hasFallback = index + 1 < attempts.length;
-    log('upstream_request',{...details, attemptMs, roles:messages.map(message=>message.role),
-      dataBytes:Buffer.byteLength(data), maxTokens:420, totalMs:totalMs()});
+    log('upstream_request',{...details, attemptMs, maxTokens:MAX_TOKENS, totalMs:totalMs()});
     let response;
     try {
       response = await fetcher(ENDPOINT,{
         method:'POST',
         headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},
         redirect:'error', signal,
-        body:JSON.stringify({model,provider:PROVIDER_POLICY,max_tokens:420,messages}),
+        body:JSON.stringify({model,provider:PROVIDER_POLICY,max_tokens:MAX_TOKENS,messages}),
       });
     } catch {
       log(signal.aborted ? 'upstream_timeout' : 'upstream_transport_error',{
@@ -172,11 +205,10 @@ async function complete({fetcher, token, startedAt, timeout, data, log}) {
     const error = parsed?.error ?? choice?.error;
     const code = safeCode(error?.code);
     const providerCode = readProviderCode(error);
-    const finishReason = finishReasons.has(choice?.finish_reason) ? choice.finish_reason : null;
-    const actualModel = typeof parsed?.model === 'string' &&
-      /^[a-z0-9][a-z0-9.-]{0,63}\/[a-z0-9][a-z0-9._-]{0,100}(?::[a-z0-9_-]{1,24})?$/.test(parsed.model)
-      ? parsed.model : null;
-    const responseDetails = {...metrics,actualModel,code,providerCode,finishReason};
+    const metadata = responseMetadata(choice, parsed?.usage);
+    const {finishReason} = metadata;
+    const actualModel = typeof parsed?.model === 'string' && MODEL_ID.test(parsed.model) ? parsed.model : null;
+    const responseDetails = {...metrics,actualModel,code,providerCode,...metadata};
     if (!response.ok || error || finishReason === 'error' || finishReason === 'content_filter') {
       log(response.ok ? 'upstream_payload_error' : 'upstream_http_error',responseDetails);
       if ([status,code,providerCode].some(value=>value === 429 || value === 'rate_limit_exceeded')) {
@@ -190,7 +222,7 @@ async function complete({fetcher, token, startedAt, timeout, data, log}) {
     const answer = typeof content === 'string'
       ? content.replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').trim().slice(0,2200) : '';
     if (!answer) {
-      log('upstream_empty_answer',{...responseDetails, hasReasoning:Boolean(choice?.message?.reasoning || choice?.message?.reasoning_details)});
+      log('upstream_empty_answer',{...responseDetails,emptyReason:emptyAnswerReason(choice,content,metadata)});
       continue;
     }
     log('upstream_answer',responseDetails);
@@ -200,7 +232,10 @@ async function complete({fetcher, token, startedAt, timeout, data, log}) {
 }
 
 export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_MS, now = Date.now,
+  model = process.env.OPENROUTER_MODEL, fallbackModel = process.env.OPENROUTER_FALLBACK_MODEL,
   logger = event => console.info('[ceuma-chat]', JSON.stringify(event))} = {}) {
+  const primary = freeModel(model, DEFAULT_MODEL);
+  const alternative = freeModel(fallbackModel, DEFAULT_FALLBACK_MODEL);
   const buckets = new Map();
   let resetAt = 0;
   let total = 0;
@@ -261,7 +296,7 @@ export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_
           return {label,status,note};
         }),
       }));
-      const result = await complete({fetcher,token,startedAt,timeout,log,
+      const result = await complete({fetcher,token,startedAt,timeout,model:primary,fallbackModel:alternative,log,
         data:JSON.stringify({trechos:context,historico:history,pergunta:message})});
       if (!result.answer) return failed(result.status,result.error);
       return ok({kind:'ai',answer:result.answer,sourceIds,shortcuts});

@@ -7,6 +7,7 @@ const send = (body, options = {}) => new Request(url, {
   method:'POST', headers:{'content-type':'application/json', origin:new URL(url).origin}, body:JSON.stringify(body), ...options,
 });
 const question = {message:'Onde obtenho a segunda via do boleto?', history:[]};
+const gemma = 'google/gemma-4-26b-a4b-it:free';
 const load = async () => {
   assert(existsSync('server/chat.js'), 'A função de chat ainda precisa ser implementada');
   return (await import('../server/chat.js')).createChatHandler;
@@ -44,13 +45,13 @@ test('HTTP 200 com corpo demorado registra separadamente os tempos e o modelo re
   assert.equal((await result.json()).kind,'ai');
   const event = records.find(record=>record.stage==='upstream_answer');
   assert.equal(event.status,200);
-  assert.equal(event.model,'openrouter/free');
+  assert.equal(event.model,gemma);
   assert.equal(event.actualModel,'recursive/flint-v1.0:free');
   assert(event.headersMs >= 0 && event.bodyMs >= 20 && event.totalMs >= event.bodyMs);
   assert(!JSON.stringify(records).includes('Resposta simulada'));
 });
 
-test('Timeout durante o corpo de um HTTP 200 deixa tempo para o Flint responder', async () => {
+test('Timeout durante o corpo de um HTTP 200 deixa tempo para a alternativa responder', async () => {
   const create = await load();
   const records = [];
   const signals = [];
@@ -68,7 +69,7 @@ test('Timeout durante o corpo de um HTTP 200 deixa tempo para o Flint responder'
   assert.equal(timeout.phase,'body');
   assert.equal(timeout.status,200);
   assert(timeout.bodyMs > timeout.headersMs);
-  assert.equal(records.find(record=>record.stage==='upstream_answer').model,'recursive/flint-v1.0:free');
+  assert.equal(records.find(record=>record.stage==='upstream_answer').model,'openrouter/free');
 });
 
 test('Timeout antes dos cabeçalhos permite fallback e o segundo timeout retorna HTTP 504', async () => {
@@ -93,7 +94,7 @@ test('Timeout antes dos cabeçalhos permite fallback e o segundo timeout retorna
   assert(timeouts[1].totalMs >= timeouts[0].totalMs);
 });
 
-test('OpenRouter recebe só o router gratuito, contexto recuperado e histórico recente', async () => {
+test('OpenRouter recebe o modelo gratuito, contexto recuperado e histórico recente', async () => {
   const create = await load();
   const requests = [];
   const handler = create({key:'simulado', fetcher:async (...args) => {requests.push(args); return fakeReply.clone();}});
@@ -102,9 +103,11 @@ test('OpenRouter recebe só o router gratuito, contexto recuperado e histórico 
   const [target, init] = requests[0];
   assert.equal(target,'https://openrouter.ai/api/v1/chat/completions');
   const upstream = JSON.parse(init.body);
-  assert.equal(upstream.model,'openrouter/free');
+  assert.equal(upstream.model,gemma);
+  assert.equal(upstream.provider.data_collection,'deny');
   assert.equal(upstream.provider.max_price.completion,0);
-  assert.equal(upstream.max_tokens,420);
+  assert.equal(upstream.max_tokens,1024);
+  assert.equal(upstream.reasoning,undefined);
   assert.match(upstream.messages[1].content,/fin-01/);
   assert(!upstream.messages[1].content.includes('mat-01'));
   const reply = await response.json();
@@ -154,7 +157,7 @@ test('Limite, indisponibilidade, credenciais e timeout devolvem opção de conti
   assert.equal((await budget(send(question))).status,429);
 });
 
-test('Rejeição de formato usa uma única tentativa no Flint gratuito, com contexto e privacidade', async () => {
+test('Rejeição de formato usa uma única tentativa alternativa, com contexto e privacidade', async () => {
   const create = await load();
   const diagnostics = [];
   const calls = [];
@@ -169,7 +172,7 @@ test('Rejeição de formato usa uma única tentativa no Flint gratuito, com cont
   const result = await handler(send(question));
   assert.equal(result.status,200);
   assert.equal(calls.length,2);
-  assert.equal(calls[1].model,'recursive/flint-v1.0:free');
+  assert.equal(calls[1].model,'openrouter/free');
   assert.deepEqual(calls[1].provider,calls[0].provider);
   assert.deepEqual(calls[1].messages.map(message=>message.role),['user']);
   assert.match(calls[1].messages[0].content,/fin-01/);
@@ -177,6 +180,80 @@ test('Rejeição de formato usa uma única tentativa no Flint gratuito, com cont
   assert(diagnostics.some(event=>event.stage==='config' && event.keyAvailable===true));
   const records = JSON.stringify(diagnostics);
   for (const privateText of ['credencial-simulada','mensagem privada','resposta bruta',question.message]) assert(!records.includes(privateText));
+});
+
+test('HTTP 200 sem texto registra tokens e causa observável e usa somente a resposta final da alternativa', async () => {
+  const create = await load();
+  const diagnostics = [];
+  let calls = 0;
+  const handler = create({key:'simulado',logger:event=>diagnostics.push(event),fetcher:async () => {
+    if (++calls === 2) return fakeReply.clone();
+    return Response.json({
+      model:gemma,
+      choices:[{finish_reason:'length',native_finish_reason:'MAX_TOKENS',
+        message:{content:'',reasoning:'raciocínio privado'}}],
+      usage:{prompt_tokens:312,completion_tokens:1024,completion_tokens_details:{reasoning_tokens:1024},cost:0},
+    });
+  }});
+  const reply = await (await handler(send(question))).json();
+  assert.equal(reply.answer,'Consulte a opção Boleto.');
+  const event = diagnostics.find(record=>record.stage==='upstream_empty_answer');
+  assert.equal(event.actualModel,gemma);
+  assert.equal(event.emptyReason,'token_limit');
+  assert.equal(event.finishReason,'length');
+  assert.equal(event.nativeFinishReason,'MAX_TOKENS');
+  assert.equal(event.contentPresent,true);
+  assert.equal(event.contentLength,0);
+  assert.equal(event.promptTokens,312);
+  assert.equal(event.completionTokens,1024);
+  assert.equal(event.reasoningTokens,1024);
+  assert.equal(event.cost,0);
+  assert.equal(event.hasReasoning,true);
+  assert(event.totalMs >= 0);
+  assert(!JSON.stringify(diagnostics).includes('raciocínio privado'));
+});
+
+test('Filtra finish reason livre e distingue conteúdo em formato inesperado', async () => {
+  const create = await load();
+  const diagnostics = [];
+  const handler = create({key:'simulado',logger:event=>diagnostics.push(event),fetcher:async () =>
+    Response.json({choices:[{finish_reason:'stop',native_finish_reason:'texto privado',
+      message:{content:{text:'não publicar'}}}],usage:{completion_tokens:'informação privada'}}),
+  });
+  assert.equal((await handler(send(question))).status,503);
+  const event = diagnostics.find(record=>record.stage==='upstream_empty_answer');
+  assert.equal(event.emptyReason,'unsupported_content_type');
+  assert.equal(event.contentPresent,true);
+  assert.equal(event.contentLength,null);
+  assert.equal(event.nativeFinishReason,null);
+  assert.equal(event.completionTokens,null);
+  assert.doesNotMatch(JSON.stringify(diagnostics),/texto privado|não publicar|informação privada/);
+});
+
+test('Configura modelos gratuitos por variável do servidor e rejeita identificador pago', async t => {
+  const create = await load();
+  const models = [];
+  const fallback = 'google/gemma-4-31b-it:free';
+  const previous = [process.env.OPENROUTER_MODEL,process.env.OPENROUTER_FALLBACK_MODEL];
+  t.after(() => {
+    for (const [index, name] of ['OPENROUTER_MODEL','OPENROUTER_FALLBACK_MODEL'].entries()) {
+      if (previous[index] === undefined) delete process.env[name];
+      else process.env[name] = previous[index];
+    }
+  });
+  process.env.OPENROUTER_MODEL = 'google/gemma-4-26b-a4b-it';
+  process.env.OPENROUTER_FALLBACK_MODEL = fallback;
+  const handler = create({key:'simulado',
+    fetcher:async (_url, init) => {
+      const payload = JSON.parse(init.body);
+      models.push(payload.model);
+      assert.deepEqual(payload.provider.max_price,{prompt:0,completion:0,request:0,image:0});
+      assert.equal(payload.provider.data_collection,'deny');
+      return models.length === 1 ? Response.json({choices:[]}) : fakeReply.clone();
+    },
+  });
+  assert.equal((await handler(send(question))).status,200);
+  assert.deepEqual(models,[gemma,fallback]);
 });
 
 test('Identifica corpo inválido e erro em HTTP 200 e evita nova chamada por credencial ou cota', async () => {
