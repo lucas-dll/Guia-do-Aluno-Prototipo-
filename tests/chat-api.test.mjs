@@ -13,6 +13,86 @@ const load = async () => {
 };
 const fakeReply = new Response(JSON.stringify({choices:[{message:{content:'Consulte a opção Boleto. https://example.com'}}]}));
 
+function delayedReply(signal, delay) {
+  return new Response(new ReadableStream({
+    start(controller) {
+      const timer = setTimeout(() => {
+        signal.removeEventListener('abort', abort);
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({
+          model:'recursive/flint-v1.0:free',
+          choices:[{message:{content:'Resposta simulada sobre o boleto.'}}],
+        })));
+        controller.close();
+      }, delay);
+      function abort() {
+        clearTimeout(timer);
+        controller.error(signal.reason);
+      }
+      signal.addEventListener('abort', abort, {once:true});
+    },
+  }));
+}
+
+test('HTTP 200 com corpo demorado registra separadamente os tempos e o modelo retornado', async () => {
+  const create = await load();
+  const records = [];
+  const handler = create({key:'simulado', timeout:500, logger:event=>records.push(event),
+    fetcher:async (_url, {signal}) => delayedReply(signal,30),
+  });
+  const result = await handler(send(question));
+  assert.equal(result.status,200);
+  assert.equal((await result.json()).kind,'ai');
+  const event = records.find(record=>record.stage==='upstream_answer');
+  assert.equal(event.status,200);
+  assert.equal(event.model,'openrouter/free');
+  assert.equal(event.actualModel,'recursive/flint-v1.0:free');
+  assert(event.headersMs >= 0 && event.bodyMs >= 20 && event.totalMs >= event.bodyMs);
+  assert(!JSON.stringify(records).includes('Resposta simulada'));
+});
+
+test('Timeout durante o corpo de um HTTP 200 deixa tempo para o Flint responder', async () => {
+  const create = await load();
+  const records = [];
+  const signals = [];
+  const handler = create({key:'simulado', timeout:400, logger:event=>records.push(event),
+    fetcher:async (_url, {signal}) => {
+      signals.push(signal);
+      return delayedReply(signal, signals.length === 1 ? 1000 : 25);
+    },
+  });
+  assert.equal((await handler(send(question))).status,200);
+  assert.equal(signals.length,2);
+  assert(signals[0].aborted);
+  assert.notEqual(signals[0],signals[1]);
+  const timeout = records.find(record=>record.stage==='upstream_timeout');
+  assert.equal(timeout.phase,'body');
+  assert.equal(timeout.status,200);
+  assert(timeout.bodyMs > timeout.headersMs);
+  assert.equal(records.find(record=>record.stage==='upstream_answer').model,'recursive/flint-v1.0:free');
+});
+
+test('Timeout antes dos cabeçalhos permite fallback e o segundo timeout retorna HTTP 504', async () => {
+  const create = await load();
+  const records = [];
+  const handler = create({key:'simulado', timeout:200, logger:event=>records.push(event),
+    fetcher:async (_url, {signal}) => {
+      await new Promise((_, reject) => {
+        const timer = setTimeout(() => reject(new Error('Prazo excedido no teste')), 1000);
+        signal.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        }, {once:true});
+      });
+    },
+  });
+  const result = await handler(send(question));
+  assert.equal(result.status,504);
+  assert.deepEqual(await result.json(),{error:'timeout'});
+  const timeouts = records.filter(record=>record.stage==='upstream_timeout');
+  assert.deepEqual(timeouts.map(event=>[event.attempt,event.phase]),[[1,'headers'],[2,'headers']]);
+  assert(timeouts[1].totalMs >= timeouts[0].totalMs);
+});
+
 test('OpenRouter recebe só o router gratuito, contexto recuperado e histórico recente', async () => {
   const create = await load();
   const requests = [];

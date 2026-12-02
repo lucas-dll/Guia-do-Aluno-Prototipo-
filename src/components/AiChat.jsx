@@ -59,7 +59,7 @@ export default function AiChat({visible, onGuided, navigate}) {
       {role:'user', content:turn.message},
       {role:'assistant', content:turn.reply.answer},
     ]);
-    const timeout = window.setTimeout(() => controller.abort(), 16_000);
+    const timeout = window.setTimeout(() => controller.abort(), 55_000);
 
     try {
       const response = await fetch('/api/chat',{

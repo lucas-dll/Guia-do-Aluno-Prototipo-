@@ -10,6 +10,8 @@ const PROVIDER_POLICY = {data_collection:'deny',max_price:{prompt:0,completion:0
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_HISTORY = 6;
 const WINDOW_MS = 60_000;
+const CHAT_TIMEOUT_MS = 45_000;
+const FIRST_ATTEMPT_SHARE = 24 / 45;
 const SYSTEM = `Você é o Assistente CEUMA, um protótipo acadêmico do Grupo M16, não um canal oficial.
 Responda em português brasileiro, com linguagem clara, acolhedora e objetiva. Use apenas os trechos recuperados como base factual; o histórico ajuda a entender referências do estudante, mas não confirma fatos. Se faltar informação, diga isso e indique o atendimento oficial quando necessário.
 Não invente procedimentos, taxas, datas, documentos exigidos, prazos ou referências. Preserve avisos de pendência e de vigência. Não peça CPF, matrícula, senha ou outros dados pessoais e não execute procedimentos.
@@ -104,19 +106,30 @@ function readProviderCode(error) {
   }
 }
 
-async function complete({fetcher, token, signal, data, log}) {
+async function complete({fetcher, token, startedAt, timeout, data, log}) {
   const attempts = [
     {model:FREE_ROUTER, messages:[{role:'system',content:SYSTEM},{role:'user',content:data}]},
     // Some free endpoints accept a user message but reject a separate system role.
     {model:FREE_FALLBACK, messages:[{role:'user',content: SYSTEM + '\n\nDados da consulta (JSON):\n' + data}]},
   ];
   const unavailable = {status:503,error:'unavailable'};
+  const timedOut = {status:504,error:'timeout'};
+  const deadline = startedAt + timeout;
+  const totalMs = () => Math.round(performance.now() - startedAt);
   for (const [index, {model,messages}] of attempts.entries()) {
-    if (signal.aborted) return {status:504,error:'timeout'};
-    const attempt = index + 1;
-    const details = {attempt,model};
-    log('upstream_request',{...details, roles:messages.map(message=>message.role), dataBytes:Buffer.byteLength(data), maxTokens:420});
     const started = performance.now();
+    const remaining = deadline - started;
+    const details = {attempt:index + 1,model};
+    if (remaining < 1) {
+      log('upstream_timeout',{...details,phase:'budget',totalMs:totalMs()});
+      return timedOut;
+    }
+    // The first request may stall after HTTP 200. Keep part of the budget for the fallback.
+    const attemptMs = Math.max(1, Math.floor(index === 0 ? Math.min(remaining, timeout * FIRST_ATTEMPT_SHARE) : remaining));
+    const signal = AbortSignal.timeout(attemptMs);
+    const hasFallback = index + 1 < attempts.length;
+    log('upstream_request',{...details, attemptMs, roles:messages.map(message=>message.role),
+      dataBytes:Buffer.byteLength(data), maxTokens:420, totalMs:totalMs()});
     let response;
     try {
       response = await fetcher(ENDPOINT,{
@@ -126,26 +139,46 @@ async function complete({fetcher, token, signal, data, log}) {
         body:JSON.stringify({model,provider:PROVIDER_POLICY,max_tokens:420,messages}),
       });
     } catch {
-      log(signal.aborted ? 'upstream_timeout' : 'upstream_transport_error',details);
-      return signal.aborted ? {status:504,error:'timeout'} : unavailable;
+      log(signal.aborted ? 'upstream_timeout' : 'upstream_transport_error',{
+        ...details,phase:'headers',totalMs:totalMs(),
+      });
+      if (signal.aborted && hasFallback) continue;
+      return signal.aborted ? timedOut : unavailable;
     }
     const status = response.status;
-    const metrics = {...details,status,elapsedMs:Math.round(performance.now()-started)};
+    const headersAt = performance.now();
+    const headersMs = Math.round(headersAt - started);
+    log('upstream_headers',{...details,status,headersMs,totalMs:totalMs()});
+    let body;
+    try {
+      body = await response.text();
+    } catch {
+      log(signal.aborted ? 'upstream_timeout' : 'upstream_body_error',{
+        ...details,status,phase:'body',headersMs,bodyMs:Math.round(performance.now()-headersAt),totalMs:totalMs(),
+      });
+      if (status === 429) return {status:429,error:'rate_limit'};
+      if (!canRetry(status,null,null)) return unavailable;
+      if (hasFallback) continue;
+      return signal.aborted ? timedOut : unavailable;
+    }
+    const metrics = {...details,status,headersMs,bodyMs:Math.round(performance.now()-headersAt),totalMs:totalMs()};
     let parsed;
     try {
-      parsed = await response.json();
+      parsed = JSON.parse(body);
     } catch {
-      log(signal.aborted ? 'upstream_timeout' : 'upstream_json_error',metrics);
-      if (signal.aborted) return {status:504,error:'timeout'};
+      log('upstream_json_error',metrics);
     }
     const choice = parsed?.choices?.[0];
     const error = parsed?.error ?? choice?.error;
     const code = safeCode(error?.code);
     const providerCode = readProviderCode(error);
     const finishReason = finishReasons.has(choice?.finish_reason) ? choice.finish_reason : null;
-    const failureDetails = {...metrics,code,providerCode,finishReason};
+    const actualModel = typeof parsed?.model === 'string' &&
+      /^[a-z0-9][a-z0-9.-]{0,63}\/[a-z0-9][a-z0-9._-]{0,100}(?::[a-z0-9_-]{1,24})?$/.test(parsed.model)
+      ? parsed.model : null;
+    const responseDetails = {...metrics,actualModel,code,providerCode,finishReason};
     if (!response.ok || error || finishReason === 'error' || finishReason === 'content_filter') {
-      log(response.ok ? 'upstream_payload_error' : 'upstream_http_error',failureDetails);
+      log(response.ok ? 'upstream_payload_error' : 'upstream_http_error',responseDetails);
       if ([status,code,providerCode].some(value=>value === 429 || value === 'rate_limit_exceeded')) {
         return {status:429,error:'rate_limit'};
       }
@@ -157,16 +190,16 @@ async function complete({fetcher, token, signal, data, log}) {
     const answer = typeof content === 'string'
       ? content.replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').trim().slice(0,2200) : '';
     if (!answer) {
-      log('upstream_empty_answer',{...failureDetails, hasReasoning:Boolean(choice?.message?.reasoning || choice?.message?.reasoning_details)});
+      log('upstream_empty_answer',{...responseDetails, hasReasoning:Boolean(choice?.message?.reasoning || choice?.message?.reasoning_details)});
       continue;
     }
-    log('upstream_answer',failureDetails);
+    log('upstream_answer',responseDetails);
     return {answer};
   }
   return unavailable;
 }
 
-export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now = Date.now,
+export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_MS, now = Date.now,
   logger = event => console.info('[ceuma-chat]', JSON.stringify(event))} = {}) {
   const buckets = new Map();
   let resetAt = 0;
@@ -174,6 +207,7 @@ export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now =
   let inFlight = 0;
 
   return async function chat(request) {
+    const startedAt = performance.now();
     if (request.method !== 'POST') return failed(405,'method',{allow:'POST'});
     if (request.headers.get('origin') !== new URL(request.url).origin || request.headers.get('sec-fetch-site') === 'cross-site') {
       return failed(403,'forbidden');
@@ -227,7 +261,7 @@ export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now =
           return {label,status,note};
         }),
       }));
-      const result = await complete({fetcher,token,signal:AbortSignal.timeout(timeout),log,
+      const result = await complete({fetcher,token,startedAt,timeout,log,
         data:JSON.stringify({trechos:context,historico:history,pergunta:message})});
       if (!result.answer) return failed(result.status,result.error);
       return ok({kind:'ai',answer:result.answer,sourceIds,shortcuts});

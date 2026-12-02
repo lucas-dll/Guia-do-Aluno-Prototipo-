@@ -1,6 +1,6 @@
 {
   "framework": "vite",
   "functions": {
-    "api/chat.js": { "maxDuration": 20 }
+    "api/chat.js": { "maxDuration": 60 }
   }
 }
