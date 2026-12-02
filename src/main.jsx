@@ -6,6 +6,8 @@ import { AvaPage, ProgramsPage } from './GuidePages.jsx';
 import CampusPage from './components/CampusPage.jsx';
 import Chatbot from './components/Chatbot.jsx';
 import HomePage from './components/HomePage.jsx';
+import AiChat from './components/AiChat.jsx';
+import {AssistantHeader,GuideFooter} from './components/AssistantHome.jsx';
 import { GuideContext } from './components/Shared.jsx';
 import { pages, parseRoute } from './utils/routes.js';
 import { useKioskMode } from './hooks/useKioskMode.js';
@@ -20,6 +22,8 @@ function readLocation() {
 function Session({kiosk}) {
   const [{route, pageRoute}, setLocation] = useState(readLocation);
   const [metrics,setMetrics]=useState(false);
+  const [conversation,setConversation] = useState(0);
+  const [visualHeight,setVisualHeight] = useState(null);
   const testMode = new URLSearchParams(window.location.search).get('mode') === 'test';
   const heading=useRef(null);
   const tabContent = useRef(null);
@@ -27,6 +31,9 @@ function Session({kiosk}) {
   const previousPage = useRef(null);
   const assistant = useRef(null);
   const page=pages.find(p=>p.id===pageRoute.page);
+  const guided = !kiosk && route.page === 'chat';
+  const home = pageRoute.page === 'home' && !guided;
+  const homeMain = useRef(null);
   const navigate = path => {
     const hash = path ? `#${path}` : '';
     if (window.location.hash === hash) return;
@@ -40,6 +47,20 @@ function Session({kiosk}) {
     event.preventDefault();
     navigate(event.currentTarget.hash.slice(1));
   };
+  function newConversation() {
+    setConversation(current=>current+1);
+    navigate('');
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+    requestAnimationFrame(()=>homeMain.current?.focus({preventScroll:true}));
+  }
+  useEffect(()=>{
+    const viewport = window.visualViewport;
+    if (kiosk || !viewport) return;
+    const resize = () => setVisualHeight(viewport.height);
+    resize();
+    viewport.addEventListener('resize',resize);
+    return ()=>viewport.removeEventListener('resize',resize);
+  },[kiosk]);
   useEffect(()=>{
     const changed = () => {
       const next = readLocation();
@@ -62,7 +83,7 @@ function Session({kiosk}) {
     document.title=page?`${page.title} | Guia CEUMA`:'Guia do Aluno CEUMA';
     if (previousPage.current !== null && previousPage.current !== pageRoute.page) {
       window.scrollTo({top:0, left:0, behavior:'instant'});
-      if (route.page !== 'chat') heading.current?.focus({preventScroll:true});
+      if (route.page !== 'chat') (home && !kiosk ? homeMain.current : heading.current)?.focus({preventScroll:true});
       tabAnimation.current?.cancel();
       if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         tabAnimation.current = tabContent.current?.animate?.(
@@ -72,19 +93,29 @@ function Session({kiosk}) {
       }
     }
     previousPage.current = pageRoute.page;
-  },[pageRoute.page,page,route.page]);
-  return <GuideContext.Provider value={{kiosk,metrics,route:pageRoute,navigate}}><div className={`app${kiosk?' kiosk':''}${pageRoute.page==='home'?' app-home':''}`}>
-    <a className="skip-link" href="#conteudo" onClick={e=>{e.preventDefault();heading.current?.focus();}}>Pular para o conteúdo</a>
-    <header className="topbar"><nav aria-label="Navegação principal">{pages.map(p=><a key={p.id} href={`#${p.id}`} onClick={followGuideLink} aria-current={pageRoute.page===p.id?'page':undefined}>{p.title}</a>)}</nav></header>
+  },[pageRoute.page,page,route.page,home,kiosk]);
+  return <GuideContext.Provider value={{kiosk,metrics,route:pageRoute,navigate}}><div
+    className={`app${kiosk?' kiosk':' rc-app'}${kiosk && home?' app-home':''}`}
+    style={visualHeight ? {'--rc-visual-height':`${visualHeight}px`} : undefined}>
+    <a className="skip-link" href="#conteudo" onClick={e=>{e.preventDefault();(guided ? document.getElementById('assistant-title') :
+      home && !kiosk ? homeMain.current : heading.current)?.focus();}}>Pular para o conteúdo</a>
+    {kiosk ? <header className="topbar"><nav aria-label="Navegação principal">{pages.map(p=><a key={p.id} href={`#${p.id}`} onClick={followGuideLink} aria-current={pageRoute.page===p.id?'page':undefined}>{p.title}</a>)}</nav></header>
+      : <AssistantHeader onNavigate={followGuideLink} onNew={newConversation}/>}
     {kiosk && <div className="kiosk-label">Painel público · continue serviços pessoais no seu celular</div>}
-    {page ? <main id="conteudo" className="inner-page guide-page" ref={tabContent}><h1 ref={heading} tabIndex={-1}>{page.title}</h1>
+    {!kiosk && <main id={home ? 'conteudo' : undefined} className="rc-home" ref={homeMain} tabIndex={-1} hidden={!home}>
+      <AiChat key={conversation} visible={home} onGuided={()=>navigate('chat')} navigate={navigate} onNavigate={followGuideLink}/>
+    </main>}
+    {page ? <main id={!guided ? 'conteudo' : undefined} hidden={guided} className="inner-page guide-page" ref={tabContent}><h1 ref={heading} tabIndex={-1}>{page.title}</h1>
       {pageRoute.page==='ava' && <AvaPage/>}{pageRoute.page==='fies-prouni' && <ProgramsPage/>}{pageRoute.page==='campus' && <CampusPage route={pageRoute} navigate={navigate}/>}
       <a className="back-link" href="#" onClick={followGuideLink}>Voltar ao início</a>
-    </main> : pageRoute.page==='invalid' ? <main className="inner-page" id="conteudo"><h1 ref={heading} tabIndex={-1}>Orientação não encontrada</h1><p>Esse endereço não corresponde a um conteúdo do guia. Escolha uma aba ou volte ao início.</p><a className="back-link" href="#" onClick={followGuideLink}>Voltar ao início</a></main> :
-    <HomePage heading={heading} kiosk={kiosk} onNavigate={followGuideLink} onOpenAssistant={trigger=>assistant.current.openFromHome(trigger)}/>}
-    <footer><span>Guia do Aluno CEUMA · Grupo M16</span><span>Protótipo acadêmico desenvolvido pelo Grupo M16. Não constitui um canal oficial de atendimento da Universidade CEUMA.</span></footer>
+    </main> : pageRoute.page==='invalid' ? <main className="inner-page" id="conteudo"><h1 ref={heading} tabIndex={-1}>Orientação não encontrada</h1><p>Esse endereço não corresponde a um conteúdo do guia. Use o menu ou volte ao início.</p><a className="back-link" href="#" onClick={followGuideLink}>Voltar ao início</a></main> :
+    kiosk && <HomePage heading={heading} kiosk={kiosk} onNavigate={followGuideLink} onOpenAssistant={trigger=>assistant.current.openFromHome(trigger)}/>}
+    <Chatbot ref={assistant} route={route} navigate={navigate} embedded={!kiosk} onClose={()=>{
+      navigate(pageRoute.path);
+      requestAnimationFrame(()=>(pageRoute.page==='home' ? homeMain.current : heading.current)?.focus({preventScroll:true}));
+    }}/>
+    <GuideFooter/>
     {testMode && <details className="metrics-settings"><summary>Feedback dos testes acadêmicos</summary><label><input type="checkbox" checked={metrics} onChange={e=>setMetrics(e.target.checked)}/> Registrar feedback anônimo somente neste dispositivo</label><p>Opcional. Registra apenas pergunta, categoria, modo, resposta sim/não e horário. Não guarda pesquisa ou conversa e não envia dados a servidores.</p><p>Os registros não comprovam conclusão de procedimentos nem redução de filas.</p><button onClick={()=>{try{localStorage.removeItem('ceuma-feedback-v2');setMetrics(false);}catch{setMetrics(false);}}}>Apagar registros locais</button></details>}
-    <Chatbot ref={assistant} route={route} navigate={navigate}/>
   </div></GuideContext.Provider>;
 }
 function App() {

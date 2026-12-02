@@ -4,9 +4,9 @@ import { guideUrl } from '../utils/guideUrls.js';
 import { officialLinks } from '../data/officialLinks.js';
 import { saveFeedback } from '../utils/feedback.js';
 export const GuideContext = createContext({kiosk:false, metrics:false});
-export function ContextualQRCode({path='', always=false, className='', fallback}) {
+export function ContextualQRCode({path='', always=false, className='', fallback, destination}) {
   const {kiosk} = useContext(GuideContext);
-  const url = guideUrl(path, import.meta.env.VITE_GUIA_URL, window.location.href);
+  const url = destination ?? guideUrl(path, import.meta.env.VITE_GUIA_URL, window.location.href);
   if (!always && !kiosk) return null;
   return <div className={`context-qr ${className}`}>{url ? <><QRCodeSVG value={url} size={184} level="M" marginSize={4} title="Continuar esta orientação no celular"/>{!always && <p>Escaneie para continuar {path ? 'esta orientação' : 'o guia'} no seu celular.</p>}{!kiosk && <a href={url}>Abrir link do guia</a>}</> : <p role="status">{fallback || 'QR Code pendente: configure o endereço público ou de rede do guia em VITE_GUIA_URL.'}</p>}</div>;
 }
@@ -38,10 +38,10 @@ export function ResolutionFeedback({id, category, fallback='quick', children, on
     {answer===false && children}
   </section>;
 }
-export function ShareGuide() {
+export function ShareGuide({destination} = {}) {
   const [status,setStatus] = useState('');
   const [manual,setManual] = useState(false);
-  const url = guideUrl('',import.meta.env.VITE_GUIA_URL,window.location.href);
+  const url = destination ?? guideUrl('',import.meta.env.VITE_GUIA_URL,window.location.href);
   async function share() {
     if (!url) {setStatus('Configure uma URL pública ou de rede para compartilhar.');return;}
     try {

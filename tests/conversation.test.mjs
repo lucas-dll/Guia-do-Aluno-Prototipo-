@@ -135,3 +135,46 @@ test('AVA mantém o ambiente para atividades e não pede outra vez a modalidade'
   assert.match(reply.answer,/Meus Cursos/);
   assert(reply.sourceRefs.some(ref=>ref.url==='https://ead.ceuma.br/'));
 });
+
+test('Calendário mantém o evento ao corrigir ano e semestre informalmente', async ()=>{
+  for (const expression of ['E a de 2027?','A de 2027 no caso.','E em 2027?','Quis dizer 2027.','2027.2 mesmo.']) {
+    const ask = conversation();
+    await ask('Quando é a substitutiva de 2026.2?');
+    assert.match((await ask(expression)).answer,/9 a 15 de dezembro de 2027/,expression);
+  }
+  const ask = conversation();
+  await ask('Quando é a substitutiva de 2026.2?');
+  const clarification = await ask('e a de 2-27');
+  assert.match(clarification.answer,/quis dizer 2027\?/i);
+  assert.doesNotMatch(clarification.answer,/dezembro/);
+  assert.match((await ask('A de 2027 no caso.')).answer,/9 a 15 de dezembro de 2027/);
+  assert.match((await ask('Do segundo semestre.')).answer,/9 a 15 de dezembro de 2027/);
+
+  const confirmed = conversation();
+  await confirmed('Quando é a substitutiva de 2026.2?');
+  await confirmed('e a de 2-27');
+  assert.match((await confirmed('Sim.')).answer,/9 a 15 de dezembro de 2027/);
+  assert.match((await confirmed('Do ano que vem.')).answer,/2027/);
+});
+
+test('Atividades do AVA presencial mantêm contexto para recuperar senha', async ()=>{
+  const ask = conversation();
+  assert.match((await ask('Como acesso minhas atividades no AVA?')).answer,/modalidade/i);
+  assert.match((await ask('Faço graduação presencial.')).answer,/Meus Cursos/);
+  const recovery = await ask('E se eu esquecer minha senha?');
+  assert.match(recovery.answer,/recuperação de acesso/i);
+  assert(recovery.sourceRefs.some(ref=>ref.url==='https://ead.ceuma.br/'));
+  assert.doesNotMatch(recovery.answer,/envie.*senha/i);
+});
+
+test('Contingência factual e resposta combinada usam quebras reais', async ()=>{
+  const ask = conversation({fetcher:async()=>Response.json({
+    choices:[{message:{content:'A segunda via fica disponível dia 15 de março de 2028.'}}],
+  })});
+  const fallback = await ask('Onde consigo a segunda via do boleto?');
+  assert.match(fallback.answer,/\nCEUMA/);
+  assert(!fallback.answer.includes('\\n'));
+  const combined = await ask('Como funciona a substitutiva e quando é a prova substitutiva de 2026.2?');
+  assert.match(combined.answer,/\n\n2026\.2/);
+  assert(!combined.answer.includes('\\n'));
+});

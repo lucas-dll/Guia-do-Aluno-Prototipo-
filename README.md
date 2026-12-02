@@ -1,19 +1,10 @@
-# Guia do Aluno CEUMA · V3.0 Alpha · Grupo M16
+# Guia do Aluno CEUMA · V3.0 RC · Grupo M16
 
 Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
-Na avaliação exploratória da V2.1 com dois usuários, ambos avaliaram positivamente a proposta. Na primeira interação, um participante perguntou “E agora?”. A V2.2 reorganiza a entrada para deixar claro como começar. O teste com novos estudantes ainda está pendente.
+A V3.0 RC abre diretamente no Assistente CEUMA. As quatro sugestões enviam perguntas reais pelo mesmo fluxo do campo de texto. Após o primeiro envio, o histórico toma o centro da página e o campo de mensagem permanece acessível na parte inferior. **Nova conversa** limpa as mensagens e o estado temporário.
 
-A página inicial apresenta a identidade do Guia, a pergunta “Como podemos ajudar você?” e quatro atalhos:
-
-- **Acessar e utilizar o AVA** abre a aba AVA.
-- **FIES e ProUni** abre a seleção de programas.
-- **Conhecer o campus** abre os espaços e serviços disponíveis.
-- **Esclarecer outras dúvidas** abre o Assistente CEUMA, com busca e seis categorias. O botão flutuante abre a mesma conversa.
-
-O celular pessoal usa uma coluna e dá prioridade aos atalhos e ao compartilhamento. No desktop e no quiosque, a grade usa duas colunas quando há espaço e o QR geral fica abaixo das ações, ao lado da instrução de continuidade.
-
-A V2.3 refina os cartões, o indicador das abas e as transições das perguntas expansíveis.
+O menu reúne **Abrir AVA** (ambientes por modalidade), **Portal do Aluno** (tela institucional de autenticação), **Conhecer o campus** e **Orientações guiadas**. As orientações antigas, incluindo FIES e ProUni, continuam disponíveis por suas rotas diretas. A interface pessoal oculta o QR no celular e mantém compartilhamento pelo menu quando há um destino válido. O quiosque permanece disponível em `?mode=kiosk`.
 
 ## Executar no notebook (desenvolvimento local)
 
@@ -29,11 +20,11 @@ Use Node.js 20.19+ ou 22.12+. Abra o endereço **Local** mostrado pelo Vite. Dei
 
 ## Assistente com IA no Preview
 
-O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao fluxo com seis categorias e 35 perguntas. Esse fluxo também continua disponível no quiosque e nos links contextuais. Se houver erro ou limite no serviço, o assistente oferece nova tentativa e acesso ao modo guiado. A chave fica exclusivamente na Vercel Function e a IA é desabilitada no ambiente Production nesta Beta.
+O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao fluxo com seis categorias e 35 perguntas. Esse fluxo também continua disponível no quiosque e nos links contextuais. Se houver erro ou limite no serviço, o assistente oferece nova tentativa e acesso ao modo guiado. A chave fica exclusivamente na Vercel Function e a IA é desabilitada no ambiente Production nesta RC.
 
 O frontend envia a pergunta e até três pares recentes de mensagens para `POST /api/chat`. Para consultas de calendário, o servidor responde com as datas estruturadas. Para as demais, a Groq recebe até três trechos relevantes e apenas o histórico pertinente, com limite de 5600 bytes no JSON de contexto. Quando faltam dados, o guia pede esclarecimento ou encaminha aos acessos institucionais.
 
-### Conversa na Beta 2
+### Continuidade da conversa
 
 O assistente resolve localmente esclarecimentos sobre calendário, acesso ao AVA e cálculo de nota. Após uma pergunta de esclarecimento, a conversa guarda a etapa no estado em memória do navegador. O servidor assina esse estado, que expira em 30 minutos e não vai para a Groq. Respostas curtas como “presencial”, “2027.1” e “sim” são interpretadas no assunto ativo. A memória da sessão é apagada com o reinício do atendimento.
 
@@ -80,7 +71,9 @@ O endpoint aceita JSON de mesma origem, até 32 KiB por requisição e 900 carac
 
 Abra o [Guia do Aluno CEUMA](https://guia-do-aluno-omega.vercel.app/) no navegador ou escaneie o QR exibido no desktop. O celular pode usar outra rede Wi-Fi ou dados móveis (4G/5G). Basta ter Internet para acessar o endereço público. O notebook e o servidor Vite podem ficar desligados.
 
-O QR geral abre a página inicial. Um QR contextual abre a orientação exibida no quiosque em modo pessoal, sem o parâmetro `mode=kiosk`. O código é gerado no navegador com base no endereço da página. Se quiser fixar o domínio, configure `VITE_GUIA_URL=https://guia-do-aluno-omega.vercel.app/` no ambiente **Production** do Vercel. Caso a variável já esteja configurada com IP local ou domínio antigo, corrija ou remova o valor e gere uma nova compilação. Em **Preview**, deixar a variável vazia permite que o QR aponte para o próprio endereço da prévia. O celular precisa ter acesso a esse endereço se houver proteção no preview. Consulte a [documentação dos ambientes do Vercel](https://vercel.com/docs/deployments/environments).
+O QR geral abre a página inicial, e um QR contextual do quiosque abre a orientação em modo pessoal. Na RC, o QR geral aparece no estado inicial do desktop e usa `VITE_GUIA_URL` quando preenchido. Em um Preview, configure um endereço apropriado para essa versão antes de divulgar o QR. Sem endereço explícito, a tela inicial da RC mantém o QR pendente. Um endereço diferente do exibido no navegador recebe um aviso de que pode abrir outra versão. O Vercel pode exigir autenticação também no celular.
+
+Em produção, sem a variável, o QR usa o endereço público em que a página foi aberta. A produção está na V2.3.1. O endereço público da produção não representa a RC. [Ambientes do Vercel](https://vercel.com/docs/deployments/environments)
 
 ### Teste local antes de publicar
 
@@ -169,21 +162,19 @@ npm test
 
 Esse comando compila e executa a suíte essencial com Node e jsdom. Dependências de teste (`jsdom`, `jsqr`, `@resvg/resvg-js`) ficam em `devDependencies`; não integram o código entregue ao navegador.
 
-A suíte inclui regressão para a transição de abas da V2.3 e a preferência por movimento reduzido. Também cobre: os quatro atalhos, abertura do mesmo assistente pelo cartão e pelo botão flutuante, histórico preservado, retorno de foco e decodificação do QR geral. A suíte também verifica compilação; três abas; retorno e histórico; rota antiga do mapa e inválidas; 35 registros e seis categorias; exibição das respostas; busca com normalização/sinônimos; atalhos e nenhum resultado; abertura, fechamento, Escape, foco de retorno, minimização e reinício do assistente; feedback positivo/negativo e armazenamento opcional; aviso, cancelamento e expiração do quiosque; bloqueio de links externos no painel; QR renderizado e decodificado para quatro tipos de contexto, abrindo em modo pessoal; URLs e caminho-base.
+A suíte cobre as rotas legadas, o modo quiosque, as 35 orientações guiadas, os QRs, o histórico, as fontes, o Markdown e o tratamento de erros. Para a RC, também verifica os complementos informais de calendário, as quebras de linha, a recuperação de senha do AVA, o envio de sugestões pelo backend e a limpeza do estado assinado ao reiniciar.
 
-**Não executado:** inspeção visual real nas resoluções 320×568, 360×800, 390×844, 768×1024, 1366×768 e 1920×1080, toque real, teclado virtual, leitor de tela, navegação nativa por Tab/Enter/Espaço e leitura física do QR por smartphone. O acesso ao navegador do ambiente estava indisponível. jsdom não faz layout; os estilos responsivos não substituem essas verificações. O teste de Escape foi realizado no DOM simulado.
+Os testes de layout no Chrome usam respostas simuladas. A validação com a Groq requer o Preview autenticado. Leitura física de QR por smartphone, uso em dispositivos reais e leitor de tela são verificações separadas.
 
 Permanecem pendentes: planta e trajetos reais; horários e regras dos serviços da unidade; canais específicos de alguns procedimentos; vigência e abrangência das normas antigas. O guia não realiza login, pagamento, consulta a dados acadêmicos reais, abertura de requerimentos ou envio de documentos.
 
 ## Roteiro de demonstração
 
-1. **Financeiro:** Assistente → Financeiro → pagamento ainda em aberto → Não, ainda preciso de ajuda → acessos oficiais.
-2. **Acadêmico:** Notas e frequência → nota diferente da prova → comparar retificação/revisão → fonte histórica e ressalva de vigência.
-3. **Pesquisa:** digitar “checkpoint” → escolher uma pergunta sugerida.
-4. **Programas:** ProUni → inscrição ou pré-seleção → orientação → feedback e encaminhamento.
-5. **Celular:** abrir a versão publicada com `?mode=kiosk#chat/fin-02` → escanear usando Wi-Fi ou dados móveis → confirmar a mesma orientação em modo pessoal.
-6. **Campus:** consultar os serviços e o estado de preparação do mapa, sem localizações inventadas.
-7. **Inatividade:** deixar o painel parado → observar o aviso → continuar ou aguardar a limpeza.
+1. **Conversa:** selecione **Como tiro a segunda via do boleto?** no Preview e confira a resposta e as fontes.
+2. **Cálculo e calendário:** pergunte a nota necessária para passar, informe as duas médias bimestrais e confirme o semestre ao perguntar sobre a data da substitutiva.
+3. **AVA:** pergunte onde ver atividades, informe sua modalidade e depois pergunte como recuperar a senha.
+4. **Contingência:** abra **Menu → Orientações guiadas**, escolha Financeiro e confira uma orientação mesmo sem a IA.
+5. **Campus e QR:** confira o estado do mapa. No desktop, verifique o destino exibido antes de compartilhar.
 
 ## Colaboração pelo GitHub
 

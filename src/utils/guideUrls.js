@@ -11,3 +11,13 @@ export function guideUrl(path = '', configured = '', current = '') {
     return url.href;
   } catch { return null; }
 }
+
+export function rcShareDestination(configured,current,preview) {
+  const page = guideUrl('','',current);
+  const base = configured?.trim();
+  const url = base ? guideUrl('',base) : preview ? null : page;
+  const notice = !url && preview ? 'Configure um endereço desta versão para gerar o QR. O Preview pode exigir acesso ao Vercel.' :
+    url && page && url !== page ? 'O endereço configurado é diferente desta página e pode abrir outra versão do Guia.' :
+    url && preview ? 'Este Preview pode exigir acesso ao Vercel no celular.' : '';
+  return {url,notice};
+}

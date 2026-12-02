@@ -1,6 +1,7 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {OfficialLink} from './Shared.jsx';
 import {ChatMarkdown} from './ChatMarkdown.jsx';
+import {AssistantStart, AssistantWelcome} from './AssistantHome.jsx';
 import './ai-chat.css';
 
 const MAX_MESSAGE = 900;
@@ -29,7 +30,7 @@ function Answer({reply, navigate}) {
   </article>;
 }
 
-export default function AiChat({visible, onGuided, navigate}) {
+export default function AiChat({visible, onGuided, navigate, onNavigate}) {
   const [draft, setDraft] = useState('');
   const [turns, setTurns] = useState([]);
   const [pending, setPending] = useState('');
@@ -39,6 +40,8 @@ export default function AiChat({visible, onGuided, navigate}) {
   const scroll = useRef(null);
   const newest = useRef(null);
   const draftInput = useRef(null);
+  const requestedFocus = useRef(false);
+  const active = Boolean(turns.length || pending);
 
   useEffect(() => () => {
     request.current?.abort();
@@ -46,10 +49,14 @@ export default function AiChat({visible, onGuided, navigate}) {
   }, []);
 
   useLayoutEffect(() => {
+    if (visible && active && requestedFocus.current) {
+      requestedFocus.current = false;
+      scroll.current?.focus({preventScroll:true});
+    }
     if (!visible || !newest.current || !scroll.current) return;
     const relativeTop = newest.current.getBoundingClientRect().top - scroll.current.getBoundingClientRect().top;
     scroll.current.scrollTop += relativeTop - 12;
-  }, [turns, pending, error, visible]);
+  }, [turns, pending, error, visible, active]);
 
   async function send(message) {
     if (!message || request.current) return;
@@ -99,12 +106,9 @@ export default function AiChat({visible, onGuided, navigate}) {
     void send(message);
   }
 
-  return <div className="ai-chat" hidden={!visible}>
-    <div className="chat-scroll" ref={scroll} aria-label="Conversa com IA">
-      <div className="chat-message assistant-message">
-        <span className="chat-speaker">Assistente CEUMA · IA</span>
-        <p>Olá! Posso ajudar com dúvidas sobre a sua vida acadêmica. O que você gostaria de saber?</p>
-      </div>
+  return <div className="ai-chat rc-ai" data-active={active} hidden={!visible}>
+    {!active && <AssistantWelcome/>}
+    <div className="chat-scroll rc-transcript" ref={scroll} aria-label="Conversa com IA" role="region" tabIndex={0} hidden={!active}>
       {turns.map((turn,index) => <div className="chat-entry" key={index} ref={!pending && index === turns.length-1 ? newest : null}>
         <p className="chat-message user-message ai-user-text">{turn.message}</p>
         <Answer reply={turn.reply} navigate={navigate}/>
@@ -129,10 +133,9 @@ export default function AiChat({visible, onGuided, navigate}) {
       </p>
     </div>
     <form className="ai-composer" onSubmit={submit}>
-      <p id="ai-chat-privacy">Quando é preciso gerar uma resposta, a pergunta e o contexto pertinente são enviados ao serviço de IA. Evite CPF, matrícula, senhas e outros dados pessoais.</p>
       <div className="ai-composer-row">
         <textarea ref={draftInput} aria-label="Sua dúvida" aria-describedby="ai-chat-privacy" rows={2} value={draft} maxLength={MAX_MESSAGE}
-          placeholder="Digite sua dúvida..." onChange={event => setDraft(event.target.value)}
+          placeholder="Digite sua dúvida sobre o CEUMA..." onChange={event => setDraft(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -145,6 +148,13 @@ export default function AiChat({visible, onGuided, navigate}) {
           </svg>
         </button>
       </div>
+      <p id="ai-chat-privacy">Assistente acadêmico com IA. Sua pergunta e o contexto pertinente podem ser enviados ao provedor de IA. Evite dados pessoais.</p>
     </form>
+    {!active && <AssistantStart onNavigate={onNavigate} send={message=>{
+      if (request.current) return;
+      requestedFocus.current = true;
+      setDraft('');
+      void send(message);
+    }}/>}
   </div>;
 }

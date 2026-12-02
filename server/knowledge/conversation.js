@@ -39,6 +39,8 @@ const affirmative = /^(?:sim|isso|correto|esse mesmo|e esse|pode ser)$/;
 const negative = /^(?:nao|nao e esse|outro semestre)$/;
 const avaTopic = /\b(?:ava|moodle|ambiente virtual|sala de aula virtual)\b/;
 const explicitPeriod = /\b20\d{2}(?:[./-][12])?\b/g;
+const informalPeriod = /^(?:(?:e|a|o|de|do|da|em|no|na|para|pra|semestre|ano) |quis dizer )*(20\d{2}(?: [12])?|primeiro semestre|segundo semestre|ano que vem|este ano|neste semestre|este semestre|proximo semestre|semestre passado)(?: mesmo| no caso)?$/;
+const likelyYear = /^(?:(?:e|a|o|de|do|da|em|no|na|para|pra|ano) |quis dizer )*2\s*[-./]\s*(\d{2})(?: mesmo| no caso)?[.!?]*$/i;
 
 function avaReply(q, previous) {
   const ownTopic = avaTopic.test(q);
@@ -47,8 +49,9 @@ function avaReply(q, previous) {
   const graduation = /\bgraduacao\b/.test(q);
   const specialization = /\b(?:especializacao|pos|pos graduacao)\b/.test(q);
   const short = /^(?:(?:e|no|na|sou|faco|curso|de|da|do|ensino|disciplina|disciplinas|modalidade|pos|graduacao|especializacao|presencial|presenciais|semipresencial|semipresenciais|ead|a|distancia) ?)+$/.test(q);
-  const followUp = /^e (?:onde|como)\b/.test(q) &&
-    /\b(?:atividades?|materiais|meus cursos|tarefas|aulas? gravadas|isso)\b/.test(q) &&
+  const forgottenPassword = /^(?:e )?(?:se eu )?(?:esquec\w*|perd\w*|nao lembr\w*)\b.*\bsenha\b/.test(q);
+  const followUp = (forgottenPassword || (/^e (?:onde|como)\b/.test(q) &&
+    /\b(?:atividades?|materiais|meus cursos|tarefas|aulas? gravadas|isso)\b/.test(q))) &&
     !/\b(?:boleto|biblioteca|prazo|quando|fies|prouni)\b/.test(q);
   if (!ownTopic && !(previous && (short || followUp))) return null;
 
@@ -84,7 +87,7 @@ function avaReply(q, previous) {
 }
 
 function calendarFragment(message, q, missing) {
-  if (/^(?:(?:e|a|o|de|em|no|na|para|pra|semestre|ano) )*(?:20\d{2}(?: [12])?|primeiro semestre|segundo semestre|ano que vem|este ano|neste semestre|este semestre|proximo semestre|semestre passado)$/.test(q)) return 'period';
+  if (informalPeriod.test(q)) return 'period';
   if (/^(?:e |sou |para |sou (?:um|uma) )?(?:veteran[oa]s?|calour[oa]s?|ingressantes?)$/.test(q)) return 'audience';
   if (/^(?:e |no |na |para )?(?:presencial|ead|a distancia|semipresencial)$/.test(q)) return 'modality';
   if (/^(?:primeira|segunda|terceira|quarta|[1-4] a)(?: formacao)?$/.test(q) && missing === 'formation') return 'formation';
@@ -95,24 +98,33 @@ function calendarFragment(message, q, missing) {
   return null;
 }
 
+function replacePeriod(query, period) {
+  const current = [...query.matchAll(explicitPeriod)].at(-1)?.[0];
+  const [, year, semester] = current?.match(/^(20\d{2})(?:[./-]([12]))?$/) ?? [];
+  const base = query.replace(explicitPeriod,'').replace(/\b(?:neste|este|pr[oó]ximo|[uú]ltimo) semestre\b|\bano que vem\b/gi,'');
+  if (/^20\d{2}$/.test(period) && semester) return base + ' ' + period + '.' + semester;
+  if (/^(?:primeiro|segundo) semestre$/.test(period) && year) {
+    return base + ' ' + year + '.' + (period.startsWith('primeiro') ? '1' : '2');
+  }
+  return base + ' ' + period;
+}
+
 function calendarTurn(message, q, state, clock) {
   if (!state) return null;
-  if (state.proposed && affirmative.test(q)) return state.query + ' ' + state.proposed;
+  const typo = message.trim().match(likelyYear);
+  if (typo) {
+    const proposed = '20' + typo[1];
+    return {answer:'Você quis dizer ' + proposed + '?',state:{...state,proposed}};
+  }
+  if (state.proposed && affirmative.test(q)) return replacePeriod(state.query,state.proposed);
   if (state.proposed && negative.test(q)) return {answer:'Qual ano e semestre você quer consultar?',state:{...state,proposed:null}};
   const fragment = calendarFragment(message,q,state.missing);
   if (!fragment) return null;
   const value = message.replace(/[.!?]+$/,'');
   let query = state.query;
   if (fragment === 'period') {
-    if (/\b20\d{2}\b/.test(value)) {
-      const previousSemester = [...query.matchAll(explicitPeriod)].at(-1)?.[0].match(/[./-]([12])$/)?.[0];
-      query = query.replace(explicitPeriod,'').replace(/\b(?:neste|este|próximo|ultimo|último) semestre\b/gi,'');
-      return query + ' ' + value + (/20\d{2}$/.test(value) && previousSemester ? previousSemester : '');
-    }
-    if (/semestre/.test(q) && /\b20\d{2}\b/.test(query) && /^(?:primeiro|segundo) semestre$/.test(q)) {
-      return query.replace(/(\b20\d{2})(?:[./-][12])?/g,'$1') + ' ' + value;
-    }
-    query = query.replace(explicitPeriod,'');
+    const period = q.match(informalPeriod)[1].replace(/^(20\d{2}) ([12])$/,'$1.$2');
+    return replacePeriod(query,period);
   }
   if (fragment === 'modality') query = query.replace(/\b(?:presencia(?:l|is)|semipresencia(?:l|is)|ead|a dist[aâ]ncia)\b/gi,'');
   if (fragment === 'audience') query = query.replace(/\b(?:veteran[oa]s?|calour[oa]s?|ingressantes?)\b/gi,'');

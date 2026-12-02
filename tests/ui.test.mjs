@@ -15,12 +15,22 @@ async function boot(path='') {
 }
 function button(d,text) {const b=[...d.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(b,`Botão: ${text}`);return b;}
 async function route(w,path){w.location.hash=path;await tick();}
+async function openMenu(d) {
+  d.querySelector('[aria-label="Menu"]').click();
+  await tick();
+}
+async function openGuided(d) {
+  await openMenu(d);
+  d.querySelector('#rc-menu a[href="#chat"]').click();
+  await tick();
+}
+
 
 test('Navegação, AVA e programas com links diretos',async()=>{
   const {w,d,close}=await boot();try {
-    assert.equal(d.querySelectorAll('nav a').length,3);
+    assert.equal(d.querySelectorAll('.topbar nav a').length,0);
     assert.equal(d.querySelector('.metrics-settings'),null);
-    await route(w,'mapa'); assert.equal(w.location.hash,'#campus/mapa');assert.match(d.querySelector('main').textContent,/Estamos preparando/);
+    await route(w,'mapa'); assert.equal(w.location.hash,'#campus/mapa');assert.match(d.querySelector('main:not([hidden])').textContent,/Estamos preparando/);
     await route(w,'ava/confirmacao');assert.match(d.querySelector('details[open]').textContent,/Enviado para avaliação/);
     d.querySelector('details[open] summary').click();await tick();assert.equal(d.querySelectorAll('.guide-question[open]').length,0);
     await route(w,'fies-prouni/prouni/inscricao');assert(d.querySelector('input[value="prouni"]').checked);assert.equal(d.querySelector('details[open] .guide-action').href,'https://acessounico.mec.gov.br/prouni');
@@ -35,17 +45,16 @@ test('Navegação, AVA e programas com links diretos',async()=>{
       assert.equal(actions.querySelector('.primary-action').href,'https://aluno.ceuma.br/');
       assert(actions.querySelector('button').textContent.includes('Iniciar outra consulta'));
     }
-    await route(w,'inexistente');assert.match(d.querySelector('h1').textContent,/não encontrada/);
-    w.history.back();await tick();assert.match(d.querySelector('h1').textContent,/FIES/);
-    w.history.forward();await tick();assert.match(d.querySelector('h1').textContent,/não encontrada/);
-    d.querySelector('.back-link').click();await tick();assert(d.querySelector('.home'));
+    await route(w,'inexistente');assert.match(d.querySelector('main:not([hidden]) h1').textContent,/não encontrada/);
+    w.history.back();await tick();assert.match(d.querySelector('main:not([hidden]) h1').textContent,/FIES/);
+    w.history.forward();await tick();assert.match(d.querySelector('main:not([hidden]) h1').textContent,/não encontrada/);
+    d.querySelector('.back-link').click();await tick();assert(d.querySelector('.rc-home:not([hidden])'));
   }finally{close();}
 });
 
 test('Chatbot: categorias, 35 respostas, feedback e sessão ao minimizar',async()=>{
  const {w,d,close}=await boot();try {
-  d.querySelector('.chat-launcher').click();await tick();
-  button(d,'Orientações guiadas').click();await tick();
+  await openGuided(d);
   for(const c of categories){
    button(d,c.name).click();await tick();
    assert.equal(d.querySelectorAll('.chat-category-step .chat-options button').length,questions.filter(q=>q.categoryId===c.id).length);
@@ -59,12 +68,13 @@ test('Chatbot: categorias, 35 respostas, feedback e sessão ao minimizar',async(
   assert(!d.querySelector('.chat-answer').textContent.includes(questions.find(q=>q.id==='fin-02').question));
   button(d,'Não, ainda preciso de ajuda.').click();await tick();
   assert(d.querySelector('.resolution a[href="https://aluno.ceuma.br/"]'));
-  d.querySelector('[aria-label="Minimizar assistente"]').click();await tick();d.querySelector('.chat-launcher').click();await tick();
+  button(d,'Voltar à conversa').click();await tick();
+  await route(w,'chat/fin-02');
   assert.match(d.querySelector('.chat-answer').textContent,/Vamos buscar o próximo passo/,'Feedback preservado ao minimizar');
   button(d,'Reiniciar atendimento').click();await tick();assert.equal(d.querySelectorAll('.chat-answer').length,0);
   for(const q of questions){await route(w,`chat/${q.id}`);const answers=[...d.querySelectorAll('.chat-answer')];assert.match(answers.at(-1).textContent,new RegExp(q.summary.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));assert(answers.at(-1).querySelectorAll('ol li').length>=2);}
-  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await tick();assert.equal(d.activeElement,d.querySelector('.chat-launcher'));
-  d.querySelector('.chat-launcher').click();await tick();assert.equal(d.querySelectorAll('.chat-answer').length,35);
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await tick();assert.equal(d.activeElement,d.querySelector('.rc-home'));
+  await route(w,'chat/'+questions.at(-1).id);assert.equal(d.querySelectorAll('.chat-answer').length,35);
  }finally{close();}
 });
 
@@ -83,8 +93,7 @@ test('Quiosque: sem links externos, aviso, cancelamento e limpeza completa',asyn
 
 test('Pesquisa clicável, atalho de aba, nenhum resultado e feedback positivo opcional',async()=>{
  const {w,d,close}=await boot('?mode=test');try{
-  d.querySelector('.chat-launcher').click();await tick();
-  button(d,'Orientações guiadas').click();await tick();
+  await openGuided(d);
   const type=async value=>{const input=d.querySelector('#chat-search');Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new w.Event('input',{bubbles:true}));await tick();};
   await type('checkpoint');assert.match(d.querySelector('[aria-label="Resultados da pesquisa"]').textContent,/nota/);
   button(d.querySelector('[aria-label="Resultados da pesquisa"]'),questions.find(q=>q.id==='not-01').question).click();await tick();assert.equal(w.location.hash,'#chat/not-01');
@@ -121,10 +130,9 @@ test('QRs reais decodificados abrem o contexto em modo pessoal',async()=>{
 
 test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
  const {w,d,close}=await boot('#ava/confirmacao');try{
-  const main=d.querySelector('main');
+  const main=d.querySelector('main.guide-page');
   const openQuestion=main.querySelector('details[open]');
-  d.querySelector('.chat-launcher').click();await tick();
-  button(d,'Orientações guiadas').click();await tick();
+  await openGuided(d);
   const chatScroll=d.querySelector('#assistant > .chat-scroll');
   Object.defineProperty(w.HTMLElement.prototype,'offsetTop',{
     configurable:true,
@@ -135,7 +143,7 @@ test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
   button(d,'Financeiro').click();await tick();
   button(d,questions.find(q=>q.id==='fin-02').question).click();await tick();
   assert.equal(w.location.hash,'#chat/fin-02');
-  assert.equal(d.querySelector('main'),main);
+  assert.equal(d.querySelector('main.guide-page'),main);
   assert.equal(main.querySelector('details[open]'),openQuestion);
   assert.equal(ancestorScrolls,0);
   assert.equal(d.activeElement?.textContent,questions.find(q=>q.id==='fin-02').question);
@@ -143,64 +151,48 @@ test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
   button(d,'Voltar à etapa anterior').click();await tick();
   assert.equal(d.activeElement.textContent,'Financeiro');
   assert.equal(d.querySelectorAll('.chat-answer').length,1);
+  w.history.back();await tick();assert.equal(w.location.hash,'#chat');
   w.history.back();await tick();assert.equal(w.location.hash,'#ava/confirmacao');
+  w.history.forward();await tick();
   w.history.forward();await tick();assert.equal(w.location.hash,'#chat/fin-02');
-  assert.equal(d.querySelector('main'),main);
+  assert.equal(d.querySelector('main.guide-page'),main);
   assert.equal(d.querySelectorAll('.chat-answer').length,1);
  }finally{close();}
 });
 
-test('A tela inicial oferece os quatro atalhos e reabre o mesmo assistente', async () => {
-  const {w, d, close} = await boot();
+test('A tela inicial oferece acessos rápidos e reabre o atendimento guiado', async () => {
+  const {w,d,close} = await boot();
   try {
-    assert.equal(d.querySelector('.home h1').textContent, 'Como podemos ajudar você?');
-    const expected = ['#ava', '#fies-prouni', '#campus'];
-    for (const href of expected) {
-      const card = d.querySelector(`.home-card[href="${href}"]`);
-      assert(card);
-      card.click();
-      await tick();
-      assert.equal(w.location.hash, href);
-      assert.equal(d.querySelector('nav [aria-current="page"]').getAttribute('href'), href);
-      d.querySelector('.back-link').click();
-      await tick();
-    }
-    const assistant = d.querySelector('#assistant');
-    const card = d.querySelector('button.home-card');
-    assert.equal(card.getAttribute('aria-controls'), assistant.id);
-    card.click();
+    assert.equal(d.querySelector('.rc-welcome h1').textContent,'Como posso ajudar você hoje?');
+    assert.equal(d.querySelector('.rc-quick a[href*="ambientes-ava"]').href,'https://aluno.ceuma.br/ambientes-ava.html');
+    assert.equal(d.querySelector('.rc-quick a[href*="portaldoaluno"]').href,'https://portaldoaluno.grupoceuma.com.br/');
+    d.querySelector('.rc-quick a[href="#campus"]').click();
     await tick();
-    assert.equal(assistant.dataset.open, 'true');
-    assert(!d.querySelector('.ai-chat').hidden);
-    button(d,'Orientações guiadas').click();
+    assert.equal(w.location.hash,'#campus');
+    d.querySelector('.back-link').click();
     await tick();
-    assert.equal(d.querySelectorAll('.chat-category-button').length, 6);
+    await openGuided(d);
+    assert.equal(d.querySelectorAll('.chat-category-button').length,6);
     assert(d.querySelector('#chat-search'));
-    button(d, 'Financeiro').click();
+    button(d,'Financeiro').click();
     await tick();
-    button(d, questions.find(q => q.id === 'fin-02').question).click();
+    button(d,questions.find(q=>q.id==='fin-02').question).click();
     await tick();
-    d.querySelector('[aria-label="Fechar assistente"]').click();
+    const answer = d.querySelector('#assistant .chat-answer');
+    button(d,'Voltar à conversa').click();
     await tick();
-    assert.equal(d.activeElement, card);
-    const answer = assistant.querySelector('.chat-answer');
-    assert(answer);
-    d.querySelector('.chat-launcher').click();
+    assert.equal(d.activeElement,d.querySelector('.rc-home'));
+    await route(w,'chat/fin-02');
+    assert.equal(d.querySelector('#assistant .chat-answer'),answer);
+    button(d,'Voltar à conversa').click();
     await tick();
-    assert.equal(assistant.querySelector('.chat-answer'), answer);
-    d.querySelector('[aria-label="Minimizar assistente"]').click();
-    await tick();
-    card.click();
-    await tick();
-    assert.equal(assistant.querySelector('.chat-answer'), answer);
-    assert.equal(d.querySelector('.chat-scroll').scrollTop, 0);
-    assert(d.querySelector('.home-pocket svg'));
-    assert(d.querySelector('.home-share button'));
-  } finally { close(); }
+    assert(d.querySelector('.rc-pocket svg'));
+    assert(d.querySelector('.rc-pocket button'));
+  } finally {close();}
 });
 
 test('Abas usam o histórico da SPA e mantêm a conversa em memória', async () => {
-  const {w, d, close} = await boot('#chat/fin-02');
+  const {w, d, close} = await boot('?mode=kiosk#chat/fin-02');
   try {
     const answer = d.querySelector('.chat-answer');
     assert(answer);
@@ -230,7 +222,7 @@ test('Abas usam o histórico da SPA e mantêm a conversa em memória', async () 
 });
 
 test('A transição roda apenas ao trocar de aba e respeita movimento reduzido', async () => {
-  const {w, d, close} = await boot();
+  const {w, d, close} = await boot('?mode=kiosk');
   try {
     const animations = [];
     let reducedMotion = false;
@@ -264,15 +256,13 @@ test('IA envia por Enter, impede duplicação, mantém contexto e oferece contin
       return new Promise(resolve => {complete = resolve;});
     };
     const answer = (data, ok = true) => complete({ok, json: async () => data});
-    const draft = d.querySelector('textarea[placeholder="Digite sua dúvida..."]');
+    const draft = d.querySelector('textarea[placeholder="Digite sua dúvida sobre o CEUMA..."]');
     const setDraft = async value => {
       Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value').set.call(draft,value);
       draft.dispatchEvent(new w.Event('input',{bubbles:true}));
       await tick();
     };
     const enter = () => draft.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
-    d.querySelector('.chat-launcher').click();
-    await tick();
     assert(!d.querySelector('.ai-chat').hidden);
     await setDraft('Onde encontro a segunda via do boleto?');
     enter();
@@ -307,10 +297,10 @@ test('IA envia por Enter, impede duplicação, mantém contexto e oferece contin
     await tick();
     assert(d.querySelector('.ai-chat').hidden);
     assert(!d.querySelector('.chat-discovery').closest('[hidden]'));
-    button(d,'Conversar com IA').click();
+    button(d,'Voltar à conversa').click();
     await tick();
     assert.match(d.querySelector('.ai-chat').textContent,/Use a opção Boleto/);
-    button(d,'Reiniciar atendimento').click();
+    d.querySelector('[aria-label="Nova conversa"]').click();
     await tick();
     assert.equal(d.querySelectorAll('.ai-chat .chat-entry').length,0);
   } finally {close();}
@@ -320,8 +310,6 @@ test('Chat formata Markdown simples sem ativar HTML, imagens ou links e mantém 
   const {w,d,close} = await boot();
   try {
     assert.match(script,/ai-answer-text/);
-    d.querySelector('.chat-launcher').click();
-    await tick();
     let packet;
     w.fetch = async (_url,options)=>{
       packet = JSON.parse(options.body);
@@ -353,4 +341,100 @@ test('Chat formata Markdown simples sem ativar HTML, imagens ou links e mantém 
     await send('Sim.');
     assert.equal(packet.continuation,'estado-assinado-simulado');
   } finally {close();}
+});
+
+test('Sugestões enviam uma única pergunta pelo backend e a nova conversa limpa o estado assinado', async ()=>{
+  const {w,d,close} = await boot();
+  try {
+    const requests = [];
+    let finish;
+    w.fetch = (url,options)=>{
+      requests.push({url,...JSON.parse(options.body)});
+      return new Promise(resolve=>{finish = answer=>resolve({ok:true,json:async()=>answer});});
+    };
+    const initial = [...d.querySelectorAll('.rc-suggestions button')];
+    assert.equal(initial.length,4);
+    assert.deepEqual(initial.map(node=>node.textContent),[
+      'Onde encontro as atividades no AVA?','Como tiro a segunda via do boleto?',
+      'Como peço uma declaração de matrícula?','Como faço minha rematrícula?',
+    ]);
+    initial[1].click();
+    initial[1].click();
+    await tick();
+    assert.deepEqual(requests,[{url:'/api/chat',message:'Como tiro a segunda via do boleto?',history:[]}]);
+    assert.equal(d.querySelector('.rc-welcome'),null);
+    assert.equal(d.querySelector('.rc-suggestions'),null);
+    assert.equal(d.querySelector('.rc-ai .user-message').textContent,'Como tiro a segunda via do boleto?');
+    assert(!d.querySelector('.ai-answer-text'));
+    finish({kind:'guidance',answer:'Resposta **simulada** do servidor.',sourceIds:['quick'],continuation:'estado-assinado'});
+    await tick();
+    assert.equal(d.querySelector('.ai-answer-text strong').textContent,'simulada');
+    assert.equal(d.querySelector('.ai-sources a').href,'https://aluno.ceuma.br/');
+    const send = async text=>{
+      const draft=d.querySelector('.ai-composer textarea');
+      Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value').set.call(draft,text);
+      draft.dispatchEvent(new w.Event('input',{bubbles:true}));
+      await tick();
+      draft.form.requestSubmit();
+      await tick();
+    };
+    await openMenu(d);
+    w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    await tick();
+    assert(d.querySelector('#rc-menu').hidden);
+    await openMenu(d);
+    d.querySelector('#rc-menu a[href="#campus"]').click();
+    await tick();
+    assert(d.querySelector('.rc-home').hidden);
+    d.querySelector('.back-link').click();
+    await tick();
+    assert.match(d.querySelector('.ai-answer-text').textContent,/simulada/);
+    await send('E onde faço isso?');
+    assert.equal(requests[1].continuation,'estado-assinado');
+    assert.deepEqual(requests[1].history.map(turn=>turn.role),['user','assistant']);
+    d.querySelector('[aria-label="Nova conversa"]').click();
+    await tick();
+    finish({kind:'ai',answer:'Resposta antiga em trânsito.'});
+    await tick();
+    assert(d.querySelector('.rc-welcome'));
+    assert(!d.querySelector('.ai-answer-text'));
+    d.querySelector('.rc-suggestions button').click();
+    await tick();
+    assert.equal(requests[2].continuation,undefined);
+    assert.deepEqual(requests[2].history,[]);
+    finish({kind:'guidance',answer:'Nova sessão.'});
+  } finally {close();}
+});
+
+test('QR da página inicial codifica o mesmo endereço usado pelo compartilhamento', async ()=>{
+  const [{Resvg},{default:jsQR}] = await Promise.all([import('@resvg/resvg-js'),import('jsqr')]);
+  const {w,d,close} = await boot();
+  try {
+    const svg = d.querySelector('.rc-pocket svg');
+    assert(svg);
+    const result = new Resvg(new w.XMLSerializer().serializeToString(svg),{fitTo:{mode:'width',value:472}}).render();
+    const decoded = jsQR(new Uint8ClampedArray(result.pixels),result.width,result.height);
+    const link = d.querySelector('.rc-pocket a');
+    assert.equal(decoded?.data,link.href);
+    if (link.href !== 'https://guia.example/prototipo/') assert(d.querySelector('.rc-qr-note'));
+    const shares=[];
+    w.navigator.share = async value=>shares.push(value.url);
+    d.querySelector('.rc-pocket button').click();
+    await tick();
+    assert.deepEqual(shares,[link.href]);
+  } finally {close();}
+});
+
+test('Preview só publica QR com destino configurado e sinaliza quando abre outra publicação', async ()=>{
+  const {rcShareDestination} = await import('../src/utils/guideUrls.js');
+  const preview = 'https://guia-git-feature.vercel.app/';
+  const production = 'https://guia-do-aluno-omega.vercel.app/';
+  assert.equal(rcShareDestination('',preview,true).url,null);
+  const alternate = rcShareDestination(production,preview,true);
+  assert.equal(alternate.url,production);
+  assert.match(alternate.notice,/outra versão/);
+  const explicit = rcShareDestination(preview,preview,true);
+  assert.equal(explicit.url,preview);
+  assert.match(explicit.notice,/exigir acesso/);
+  assert.deepEqual(rcShareDestination('',production,false),{url:production,notice:''});
 });

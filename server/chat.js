@@ -108,7 +108,7 @@ function buildContext(message, retrieved) {
 
 function documentedAnswer(record) {
   if (!record?.sourceRefs) return record?.summary;
-  return record.title + ' — ' + record.content + '\\n' + record.scope + '. ' + knowledge.policies.statusRules[record.status];
+  return record.title + ' — ' + record.content + '\n' + record.scope + '. ' + knowledge.policies.statusRules[record.status];
 }
 
 const finishReasons = new Set(['stop','length','content_filter','error','tool_calls','function_call']);
@@ -293,7 +293,7 @@ export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_
         if (procedure && /^(?:como|o que|quem|onde)\b/i.test(procedure)) {
           const [record] = retrieveKnowledge(procedure).records;
           if (record) {
-            calendar.answer = documentedAnswer(record) + '\\n\\n' + calendar.answer;
+            calendar.answer = documentedAnswer(record) + '\n\n' + calendar.answer;
             calendar.sourceRefs.push(...sourceReferences([record]).filter(ref=>!calendar.sourceRefs.some(source=>source.id===ref.id)));
             calendar.sourceIds = [...new Set([...calendar.sourceIds,...legacySourceIds([record])])];
           }
