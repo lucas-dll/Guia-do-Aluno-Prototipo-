@@ -73,3 +73,49 @@ test('Limite, indisponibilidade, credenciais e timeout devolvem opção de conti
   for (let n=0;n<6;n++) assert.equal((await budget(send(question))).status,200);
   assert.equal((await budget(send(question))).status,429);
 });
+
+test('Rejeição de formato usa uma única tentativa no Flint gratuito, com contexto e privacidade', async () => {
+  const create = await load();
+  const diagnostics = [];
+  const calls = [];
+  const handler = create({key:'credencial-simulada', logger:event=>diagnostics.push(event),
+    fetcher:async (_url, init) => {
+      calls.push(JSON.parse(init.body));
+      if (calls.length === 1) return Response.json({
+        error:{code:400,message:'mensagem privada',metadata:{raw:'{"error":{"code":422,"message":"resposta bruta"}}'}},
+      },{status:400});
+      return fakeReply.clone();
+    }});
+  const result = await handler(send(question));
+  assert.equal(result.status,200);
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].model,'recursive/flint-v1.0:free');
+  assert.deepEqual(calls[1].provider,calls[0].provider);
+  assert.deepEqual(calls[1].messages.map(message=>message.role),['user']);
+  assert.match(calls[1].messages[0].content,/fin-01/);
+  assert(diagnostics.some(event=>event.stage==='upstream_http_error' && event.status===400 && event.code===400 && event.providerCode===422));
+  assert(diagnostics.some(event=>event.stage==='config' && event.keyAvailable===true));
+  const records = JSON.stringify(diagnostics);
+  for (const privateText of ['credencial-simulada','mensagem privada','resposta bruta',question.message]) assert(!records.includes(privateText));
+});
+
+test('Identifica corpo inválido e erro em HTTP 200 e evita nova chamada por credencial ou cota', async () => {
+  const create = await load();
+  for (const [body, status, stage] of [
+    ['texto não JSON',502,'upstream_json_error'],
+    [JSON.stringify({error:{code:401}}),200,'upstream_payload_error'],
+    [JSON.stringify({choices:[{finish_reason:'error',error:{code:429}}]}),200,'upstream_payload_error'],
+    [JSON.stringify({choices:[{message:{content:null,reasoning:'não publicar'}}]}),200,'upstream_empty_answer'],
+  ]) {
+    const records = [];
+    let calls = 0;
+    const handler = create({key:'simulado',logger:event=>records.push(event),fetcher:async ()=>{
+      calls++;
+      return new Response(body,{status});
+    }});
+    assert.equal((await handler(send(question))).status,body.includes('429') ? 429 : 503);
+    assert(records.some(event=>event.stage===stage && event.status===status));
+    assert.equal(calls,body.includes('401') || body.includes('429') ? 1 : 2);
+    assert(!JSON.stringify(records).includes('não publicar'));
+  }
+});

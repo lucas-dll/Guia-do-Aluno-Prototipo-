@@ -48,6 +48,12 @@ Se já houver um `.env.local`, preserve seus ajustes locais antes de baixar valo
 
 No Preview da branch `feature/v3.0-ai`, abra o assistente, pergunte **“Onde encontro a segunda via do boleto?”** e faça **“Quais dados devo conferir antes de pagar?”** como complemento. Confira a identificação **Assistente CEUMA · IA**, a fonte e o modo guiado. Veja a [documentação do Vercel Dev](https://vercel.com/docs/cli/dev) e o [router de modelos gratuitos do OpenRouter](https://openrouter.ai/docs/guides/routing/routers/free-router).
 
+### Diagnosticar o OpenRouter no Preview
+
+Nos logs da função, filtre por `[ceuma-chat]` e agrupe pelo campo `trace`. A etapa `config` indica se a chave está disponível, sem revelar o valor. A etapa `upstream_request` informa modelo, papéis das mensagens e tamanho dos dados. As etapas de resposta registram o status HTTP, códigos reconhecidos do OpenRouter e do provedor e o resultado da interpretação. O texto das perguntas e respostas, os headers e o corpo bruto ficam fora dos logs.
+
+A função usa os mesmos limites do teste curto no terminal, com `openrouter/free`, `data_collection: deny`, teto zero e 420 tokens. O payload real acrescenta instruções institucionais e contexto. Se houver rejeição de formato ou de roteamento, resposta inválida ou indisponibilidade do provedor, a função pode tentar uma vez com `recursive/flint-v1.0:free`, reunindo as instruções e o contexto em uma única mensagem. As duas chamadas dividem o mesmo timeout. Erros de credencial, permissão e cota não disparam a segunda tentativa.
+
 ### Privacidade e limites da demonstração
 
 A aplicação guarda a conversa apenas em memória e não registra mensagens completas em logs. A pergunta e o contexto recente são enviados ao serviço de IA quando há material relevante. Evite enviar CPF, matrícula, senhas e outros dados pessoais. A função bloqueia alguns formatos de dados pessoais evidentes, mas não consegue detectar todos. O OpenRouter e os provedores aplicam suas próprias políticas. A integração solicita provedores que não coletem dados.

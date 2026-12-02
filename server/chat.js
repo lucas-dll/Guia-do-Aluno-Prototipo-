@@ -1,9 +1,12 @@
-import {createHash} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {questions} from '../src/data/knowledge.js';
 import {officialLinks} from '../src/data/officialLinks.js';
 import {normalize, searchQuestions} from '../src/utils/searchQuestions.js';
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+const FREE_ROUTER = 'openrouter/free';
+const FREE_FALLBACK = 'recursive/flint-v1.0:free';
+const PROVIDER_POLICY = {data_collection:'deny',max_price:{prompt:0,completion:0,request:0,image:0}};
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_HISTORY = 6;
 const WINDOW_MS = 60_000;
@@ -70,7 +73,101 @@ function retrieve(message, history) {
   return previous && followUp ? retrieve(previous.content, []) : {items:[], shortcuts:[]};
 }
 
-export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now = Date.now} = {}) {
+const knownCodes = new Set(['invalid_request_error','invalid_request','unsupported_parameter','rate_limit_exceeded',
+  'invalid_api_key','authentication_error','insufficient_quota','permission_denied','model_not_found',
+  'provider_error','server_error','service_unavailable','context_length_exceeded','content_filter']);
+const terminalCodes = new Set([401,402,403,429,'invalid_api_key','authentication_error','insufficient_quota',
+  'permission_denied','rate_limit_exceeded','content_filter']);
+const finishReasons = new Set(['stop','length','content_filter','error','tool_calls']);
+
+function safeCode(value) {
+  if ((typeof value === 'number' || typeof value === 'string') && /^\d{3}$/.test(String(value))) return Number(value);
+  return knownCodes.has(value) ? value : null;
+}
+
+function canRetry(status, code, providerCode) {
+  return ![status,code,providerCode].some(value=>terminalCodes.has(value)) &&
+    ([400,404,422].includes(status) || status >= 500 || status === 200);
+}
+
+function readProviderCode(error) {
+  const metadata = error?.metadata;
+  const explicit = safeCode(metadata?.provider_error_code ?? metadata?.code ?? metadata?.error?.code);
+  if (explicit !== null) return explicit;
+  const raw = metadata?.raw;
+  if (typeof raw !== 'string' || raw.length > 8192) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return safeCode(parsed?.error?.code ?? parsed?.code);
+  } catch {
+    return null;
+  }
+}
+
+async function complete({fetcher, token, signal, data, log}) {
+  const attempts = [
+    {model:FREE_ROUTER, messages:[{role:'system',content:SYSTEM},{role:'user',content:data}]},
+    // Some free endpoints accept a user message but reject a separate system role.
+    {model:FREE_FALLBACK, messages:[{role:'user',content: SYSTEM + '\n\nDados da consulta (JSON):\n' + data}]},
+  ];
+  const unavailable = {status:503,error:'unavailable'};
+  for (const [index, {model,messages}] of attempts.entries()) {
+    if (signal.aborted) return {status:504,error:'timeout'};
+    const attempt = index + 1;
+    const details = {attempt,model};
+    log('upstream_request',{...details, roles:messages.map(message=>message.role), dataBytes:Buffer.byteLength(data), maxTokens:420});
+    const started = performance.now();
+    let response;
+    try {
+      response = await fetcher(ENDPOINT,{
+        method:'POST',
+        headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},
+        redirect:'error', signal,
+        body:JSON.stringify({model,provider:PROVIDER_POLICY,max_tokens:420,messages}),
+      });
+    } catch {
+      log(signal.aborted ? 'upstream_timeout' : 'upstream_transport_error',details);
+      return signal.aborted ? {status:504,error:'timeout'} : unavailable;
+    }
+    const status = response.status;
+    const metrics = {...details,status,elapsedMs:Math.round(performance.now()-started)};
+    let parsed;
+    try {
+      parsed = await response.json();
+    } catch {
+      log(signal.aborted ? 'upstream_timeout' : 'upstream_json_error',metrics);
+      if (signal.aborted) return {status:504,error:'timeout'};
+    }
+    const choice = parsed?.choices?.[0];
+    const error = parsed?.error ?? choice?.error;
+    const code = safeCode(error?.code);
+    const providerCode = readProviderCode(error);
+    const finishReason = finishReasons.has(choice?.finish_reason) ? choice.finish_reason : null;
+    const failureDetails = {...metrics,code,providerCode,finishReason};
+    if (!response.ok || error || finishReason === 'error' || finishReason === 'content_filter') {
+      log(response.ok ? 'upstream_payload_error' : 'upstream_http_error',failureDetails);
+      if ([status,code,providerCode].some(value=>value === 429 || value === 'rate_limit_exceeded')) {
+        return {status:429,error:'rate_limit'};
+      }
+      if (finishReason === 'content_filter' || !canRetry(status,code,providerCode)) return unavailable;
+      continue;
+    }
+    if (parsed === undefined) continue;
+    const content = choice?.message?.content;
+    const answer = typeof content === 'string'
+      ? content.replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').trim().slice(0,2200) : '';
+    if (!answer) {
+      log('upstream_empty_answer',{...failureDetails, hasReasoning:Boolean(choice?.message?.reasoning || choice?.message?.reasoning_details)});
+      continue;
+    }
+    log('upstream_answer',failureDetails);
+    return {answer};
+  }
+  return unavailable;
+}
+
+export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now = Date.now,
+  logger = event => console.info('[ceuma-chat]', JSON.stringify(event))} = {}) {
   const buckets = new Map();
   let resetAt = 0;
   let total = 0;
@@ -84,8 +181,12 @@ export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now =
     if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return failed(415,'invalid_request');
     }
-    const token = key ?? process.env.OPENROUTER_API_KEY;
-    if (process.env.VERCEL_ENV === 'production' || !token?.trim()) return failed(503,'unavailable');
+    const token = (key ?? process.env.OPENROUTER_API_KEY)?.trim();
+    const production = process.env.VERCEL_ENV === 'production';
+    const trace = randomUUID();
+    const log = (stage, details) => logger({trace,stage,...details});
+    log('config',{keyAvailable:Boolean(token),production});
+    if (production || !token) return failed(503,'unavailable');
 
     const time = now();
     if (time >= resetAt) {
@@ -98,6 +199,7 @@ export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now =
     const bucket = ip ? createHash('sha256').update(ip).digest('hex') : 'unknown';
     const count = buckets.get(bucket) ?? 0;
     if (count >= 6 || total >= 60 || inFlight >= 4) {
+      log('local_rate_limit');
       return failed(429,'rate_limit', {'retry-after':String(Math.max(1,Math.ceil((resetAt-time)/1000)))});
     }
     buckets.set(bucket,count+1);
@@ -125,34 +227,10 @@ export function createChatHandler({key, fetcher = fetch, timeout = 12_000, now =
           return {label,status,note};
         }),
       }));
-      const signal = AbortSignal.timeout(timeout);
-      try {
-        const response = await fetcher(ENDPOINT,{
-          method:'POST',
-          headers:{authorization:`Bearer ${token.trim()}`,'content-type':'application/json'},
-          redirect:'error',
-          signal,
-          body:JSON.stringify({
-            model:'openrouter/free',
-            provider:{data_collection:'deny',max_price:{prompt:0,completion:0,request:0,image:0}},
-            max_tokens:420,
-            messages:[
-              {role:'system',content:SYSTEM},
-              {role:'user',content:JSON.stringify({trechos:context, historico:history, pergunta:message})},
-            ],
-          }),
-        });
-        if (response.status === 429) return failed(429,'rate_limit');
-        if (!response.ok) return failed(503,'unavailable');
-        const result = await response.json();
-        const content = result?.choices?.[0]?.message?.content;
-        const answer = typeof content === 'string'
-          ? content.replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').trim().slice(0,2200) : '';
-        if (!answer) return failed(503,'unavailable');
-        return ok({kind:'ai',answer,sourceIds,shortcuts});
-      } catch {
-        return signal.aborted ? failed(504,'timeout') : failed(503,'unavailable');
-      }
+      const result = await complete({fetcher,token,signal:AbortSignal.timeout(timeout),log,
+        data:JSON.stringify({trechos:context,historico:history,pergunta:message})});
+      if (!result.answer) return failed(result.status,result.error);
+      return ok({kind:'ai',answer:result.answer,sourceIds,shortcuts});
     } finally {
       inFlight--;
     }
