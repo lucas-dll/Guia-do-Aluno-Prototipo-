@@ -7,7 +7,7 @@ const send = (body, options = {}) => new Request(url, {
   method:'POST', headers:{'content-type':'application/json', origin:new URL(url).origin}, body:JSON.stringify(body), ...options,
 });
 const question = {message:'Onde obtenho a segunda via do boleto?', history:[]};
-const gemma = 'google/gemma-4-26b-a4b-it:free';
+const qwen = 'qwen/qwen3.8-27b';
 const load = async () => {
   assert(existsSync('server/chat.js'), 'A função de chat ainda precisa ser implementada');
   return (await import('../server/chat.js')).createChatHandler;
@@ -20,7 +20,7 @@ function delayedReply(signal, delay) {
       const timer = setTimeout(() => {
         signal.removeEventListener('abort', abort);
         controller.enqueue(new TextEncoder().encode(JSON.stringify({
-          model:'recursive/flint-v1.0:free',
+          model:qwen,
           choices:[{message:{content:'Resposta simulada sobre o boleto.'}}],
         })));
         controller.close();
@@ -45,34 +45,32 @@ test('HTTP 200 com corpo demorado registra separadamente os tempos e o modelo re
   assert.equal((await result.json()).kind,'ai');
   const event = records.find(record=>record.stage==='upstream_answer');
   assert.equal(event.status,200);
-  assert.equal(event.model,gemma);
-  assert.equal(event.actualModel,'recursive/flint-v1.0:free');
+  assert.equal(event.model,qwen);
+  assert.equal(event.actualModel,qwen);
   assert(event.headersMs >= 0 && event.bodyMs >= 20 && event.totalMs >= event.bodyMs);
   assert(!JSON.stringify(records).includes('Resposta simulada'));
 });
 
-test('Timeout durante o corpo de um HTTP 200 deixa tempo para a alternativa responder', async () => {
+test('Timeout durante o corpo de um HTTP 200 devolve 504 após uma chamada', async () => {
   const create = await load();
   const records = [];
   const signals = [];
   const handler = create({key:'simulado', timeout:400, logger:event=>records.push(event),
     fetcher:async (_url, {signal}) => {
       signals.push(signal);
-      return delayedReply(signal, signals.length === 1 ? 1000 : 25);
+      return delayedReply(signal, 1000);
     },
   });
-  assert.equal((await handler(send(question))).status,200);
-  assert.equal(signals.length,2);
+  assert.equal((await handler(send(question))).status,504);
+  assert.equal(signals.length,1);
   assert(signals[0].aborted);
-  assert.notEqual(signals[0],signals[1]);
   const timeout = records.find(record=>record.stage==='upstream_timeout');
   assert.equal(timeout.phase,'body');
   assert.equal(timeout.status,200);
   assert(timeout.bodyMs > timeout.headersMs);
-  assert.equal(records.find(record=>record.stage==='upstream_answer').model,'openrouter/free');
 });
 
-test('Timeout antes dos cabeçalhos permite fallback e o segundo timeout retorna HTTP 504', async () => {
+test('Timeout antes dos cabeçalhos retorna HTTP 504 sem repetir a chamada', async () => {
   const create = await load();
   const records = [];
   const handler = create({key:'simulado', timeout:200, logger:event=>records.push(event),
@@ -90,24 +88,32 @@ test('Timeout antes dos cabeçalhos permite fallback e o segundo timeout retorna
   assert.equal(result.status,504);
   assert.deepEqual(await result.json(),{error:'timeout'});
   const timeouts = records.filter(record=>record.stage==='upstream_timeout');
-  assert.deepEqual(timeouts.map(event=>[event.attempt,event.phase]),[[1,'headers'],[2,'headers']]);
-  assert(timeouts[1].totalMs >= timeouts[0].totalMs);
+  assert.deepEqual(timeouts.map(event=>event.phase),['headers']);
 });
 
-test('OpenRouter recebe o modelo gratuito, contexto recuperado e histórico recente', async () => {
+test('Groq recebe autenticação, contexto recuperado e histórico recente', async t => {
   const create = await load();
   const requests = [];
-  const handler = create({key:'simulado', fetcher:async (...args) => {requests.push(args); return fakeReply.clone();}});
+  const previousKey = process.env.GROQ_API_KEY;
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousKey;
+  });
+  process.env.GROQ_API_KEY = 'simulado';
+  const handler = create({fetcher:async (...args) => {requests.push(args); return fakeReply.clone();}});
   const response = await handler(send(question));
   assert.equal(response.status,200);
   const [target, init] = requests[0];
-  assert.equal(target,'https://openrouter.ai/api/v1/chat/completions');
+  assert.equal(target,'https://api.groq.com/openai/v1/chat/completions');
   const upstream = JSON.parse(init.body);
-  assert.equal(upstream.model,gemma);
-  assert.equal(upstream.provider.data_collection,'deny');
-  assert.equal(upstream.provider.max_price.completion,0);
-  assert.equal(upstream.max_tokens,1024);
-  assert.equal(upstream.reasoning,undefined);
+  assert.equal(upstream.model,qwen);
+  assert.equal(init.headers.authorization,'Bearer simulado');
+  assert.deepEqual(Object.keys(upstream).sort(),
+    ['max_completion_tokens','messages','model','reasoning_effort','stream','temperature']);
+  assert.equal(upstream.max_completion_tokens,1024);
+  assert.equal(upstream.reasoning_effort,'none');
+  assert.equal(upstream.temperature,0.3);
+  assert.equal(upstream.stream,false);
   assert.match(upstream.messages[1].content,/fin-01/);
   assert(!upstream.messages[1].content.includes('mat-01'));
   const reply = await response.json();
@@ -157,57 +163,76 @@ test('Limite, indisponibilidade, credenciais e timeout devolvem opção de conti
   assert.equal((await budget(send(question))).status,429);
 });
 
-test('Rejeição de formato usa uma única tentativa alternativa, com contexto e privacidade', async () => {
+test('Registra falhas da Groq por status sem revelar a credencial ou o erro bruto', async () => {
   const create = await load();
-  const diagnostics = [];
-  const calls = [];
-  const handler = create({key:'credencial-simulada', logger:event=>diagnostics.push(event),
-    fetcher:async (_url, init) => {
-      calls.push(JSON.parse(init.body));
-      if (calls.length === 1) return Response.json({
-        error:{code:400,message:'mensagem privada',metadata:{raw:'{"error":{"code":422,"message":"resposta bruta"}}'}},
-      },{status:400});
-      return fakeReply.clone();
-    }});
-  const result = await handler(send(question));
-  assert.equal(result.status,200);
-  assert.equal(calls.length,2);
-  assert.equal(calls[1].model,'openrouter/free');
-  assert.deepEqual(calls[1].provider,calls[0].provider);
-  assert.deepEqual(calls[1].messages.map(message=>message.role),['user']);
-  assert.match(calls[1].messages[0].content,/fin-01/);
-  assert(diagnostics.some(event=>event.stage==='upstream_http_error' && event.status===400 && event.code===400 && event.providerCode===422));
-  assert(diagnostics.some(event=>event.stage==='config' && event.keyAvailable===true));
-  const records = JSON.stringify(diagnostics);
-  for (const privateText of ['credencial-simulada','mensagem privada','resposta bruta',question.message]) assert(!records.includes(privateText));
+  for (const [status, stage] of [[400,'upstream_config_error'],[401,'upstream_auth_error'],
+    [403,'upstream_permission_error'],[503,'upstream_unavailable']]) {
+    const diagnostics = [];
+    let calls = 0;
+    const handler = create({key:'credencial-simulada',logger:event=>diagnostics.push(event),
+      fetcher:async () => {calls++; return new Response('mensagem privada',{status});},
+    });
+    assert.deepEqual(await (await handler(send(question))).json(),{error:'unavailable'});
+    assert.equal(calls,1);
+    assert(diagnostics.some(event=>event.stage===stage && event.status===status && event.provider==='groq'));
+    assert(diagnostics.some(event=>event.stage==='config' && event.keyAvailable===true));
+    assert.doesNotMatch(JSON.stringify(diagnostics),/credencial-simulada|mensagem privada/);
+  }
 });
 
-test('HTTP 200 sem texto registra tokens e causa observável e usa somente a resposta final da alternativa', async () => {
+test('Propaga Retry-After e evita novas chamadas durante o bloqueio da Groq', async () => {
+  const create = await load();
+  const diagnostics = [];
+  let calls = 0;
+  let time = 1000;
+  const handler = create({key:'simulado',now:()=>time,logger:event=>diagnostics.push(event),fetcher:async () => {
+    if (++calls > 1) return fakeReply.clone();
+    return new Response(null,{status:429,headers:{
+      'retry-after':'7','x-ratelimit-limit-requests':'1000','x-ratelimit-remaining-requests':'999',
+      'x-ratelimit-limit-tokens':'8000','x-ratelimit-remaining-tokens':'0',
+    }});
+  }});
+  const blocked = await handler(send(question));
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.headers.get('retry-after'),'7');
+  const event = diagnostics.find(record=>record.stage==='upstream_rate_limit');
+  assert.equal(event.status,429);
+  assert.equal(event.tokenLimit,8000);
+  assert.equal(event.remainingTokens,0);
+  time += 3000;
+  assert.equal((await handler(send(question))).headers.get('retry-after'),'4');
+  assert.equal(calls,1);
+  time += 4000;
+  assert.equal((await handler(send(question))).status,200);
+  assert.equal(calls,2);
+});
+
+test('HTTP 200 sem texto registra tokens e retorna contingência sem usar raciocínio', async () => {
   const create = await load();
   const diagnostics = [];
   let calls = 0;
   const handler = create({key:'simulado',logger:event=>diagnostics.push(event),fetcher:async () => {
-    if (++calls === 2) return fakeReply.clone();
+    calls++;
     return Response.json({
-      model:gemma,
-      choices:[{finish_reason:'length',native_finish_reason:'MAX_TOKENS',
+      model:qwen,
+      choices:[{finish_reason:'length',
         message:{content:'',reasoning:'raciocínio privado'}}],
-      usage:{prompt_tokens:312,completion_tokens:1024,completion_tokens_details:{reasoning_tokens:1024},cost:0},
+      usage:{prompt_tokens:312,completion_tokens:1024,completion_tokens_details:{reasoning_tokens:1024}},
     });
   }});
-  const reply = await (await handler(send(question))).json();
-  assert.equal(reply.answer,'Consulte a opção Boleto.');
+  const reply = await handler(send(question));
+  assert.equal(reply.status,503);
+  assert.deepEqual(await reply.json(),{error:'unavailable'});
+  assert.equal(calls,1);
   const event = diagnostics.find(record=>record.stage==='upstream_empty_answer');
-  assert.equal(event.actualModel,gemma);
+  assert.equal(event.actualModel,qwen);
   assert.equal(event.emptyReason,'token_limit');
   assert.equal(event.finishReason,'length');
-  assert.equal(event.nativeFinishReason,'MAX_TOKENS');
   assert.equal(event.contentPresent,true);
   assert.equal(event.contentLength,0);
   assert.equal(event.promptTokens,312);
   assert.equal(event.completionTokens,1024);
   assert.equal(event.reasoningTokens,1024);
-  assert.equal(event.cost,0);
   assert.equal(event.hasReasoning,true);
   assert(event.totalMs >= 0);
   assert(!JSON.stringify(diagnostics).includes('raciocínio privado'));
@@ -225,54 +250,52 @@ test('Filtra finish reason livre e distingue conteúdo em formato inesperado', a
   assert.equal(event.emptyReason,'unsupported_content_type');
   assert.equal(event.contentPresent,true);
   assert.equal(event.contentLength,null);
-  assert.equal(event.nativeFinishReason,null);
   assert.equal(event.completionTokens,null);
   assert.doesNotMatch(JSON.stringify(diagnostics),/texto privado|não publicar|informação privada/);
 });
 
-test('Configura modelos gratuitos por variável do servidor e rejeita identificador pago', async t => {
+test('Lê GROQ_MODEL do servidor e omite configuração de raciocínio para outro modelo', async t => {
   const create = await load();
-  const models = [];
-  const fallback = 'google/gemma-4-31b-it:free';
-  const previous = [process.env.OPENROUTER_MODEL,process.env.OPENROUTER_FALLBACK_MODEL];
+  const previous = process.env.GROQ_MODEL;
   t.after(() => {
-    for (const [index, name] of ['OPENROUTER_MODEL','OPENROUTER_FALLBACK_MODEL'].entries()) {
-      if (previous[index] === undefined) delete process.env[name];
-      else process.env[name] = previous[index];
-    }
+    if (previous === undefined) delete process.env.GROQ_MODEL;
+    else process.env.GROQ_MODEL = previous;
   });
-  process.env.OPENROUTER_MODEL = 'google/gemma-4-26b-a4b-it';
-  process.env.OPENROUTER_FALLBACK_MODEL = fallback;
-  const handler = create({key:'simulado',
-    fetcher:async (_url, init) => {
-      const payload = JSON.parse(init.body);
-      models.push(payload.model);
-      assert.deepEqual(payload.provider.max_price,{prompt:0,completion:0,request:0,image:0});
-      assert.equal(payload.provider.data_collection,'deny');
-      return models.length === 1 ? Response.json({choices:[]}) : fakeReply.clone();
-    },
-  });
+  process.env.GROQ_MODEL = 'llama-3.1-8b-instant';
+  let upstream;
+  const handler = create({key:'simulado',fetcher:async (_url, init) => {
+    upstream = JSON.parse(init.body);
+    return fakeReply.clone();
+  }});
   assert.equal((await handler(send(question))).status,200);
-  assert.deepEqual(models,[gemma,fallback]);
+  assert.equal(upstream.model,'llama-3.1-8b-instant');
+  assert.equal(upstream.reasoning_effort,undefined);
 });
 
-test('Identifica corpo inválido e erro em HTTP 200 e evita nova chamada por credencial ou cota', async () => {
+test('Descarta blocos de raciocínio e usa apenas o texto final', async () => {
   const create = await load();
-  for (const [body, status, stage] of [
-    ['texto não JSON',502,'upstream_json_error'],
-    [JSON.stringify({error:{code:401}}),200,'upstream_payload_error'],
-    [JSON.stringify({choices:[{finish_reason:'error',error:{code:429}}]}),200,'upstream_payload_error'],
-    [JSON.stringify({choices:[{message:{content:null,reasoning:'não publicar'}}]}),200,'upstream_empty_answer'],
+  const handler = create({key:'simulado',fetcher:async ()=>Response.json({
+    choices:[{message:{content:'<think>texto privado</think> Consulte a opção Boleto.'}}],
+  })});
+  const reply = await (await handler(send(question))).json();
+  assert.equal(reply.answer,'Consulte a opção Boleto.');
+});
+
+test('Identifica corpo inválido e erro em HTTP 200 sem repetir a chamada', async () => {
+  const create = await load();
+  for (const [body, stage] of [
+    ['texto não JSON','upstream_json_error'],
+    [JSON.stringify({error:{message:'mensagem privada'}}),'upstream_payload_error'],
   ]) {
     const records = [];
     let calls = 0;
     const handler = create({key:'simulado',logger:event=>records.push(event),fetcher:async ()=>{
       calls++;
-      return new Response(body,{status});
+      return new Response(body);
     }});
-    assert.equal((await handler(send(question))).status,body.includes('429') ? 429 : 503);
-    assert(records.some(event=>event.stage===stage && event.status===status));
-    assert.equal(calls,body.includes('401') || body.includes('429') ? 1 : 2);
-    assert(!JSON.stringify(records).includes('não publicar'));
+    assert.equal((await handler(send(question))).status,503);
+    assert(records.some(event=>event.stage===stage && event.status===200));
+    assert.equal(calls,1);
+    assert.doesNotMatch(JSON.stringify(records),/mensagem privada|texto não JSON/);
   }
 });

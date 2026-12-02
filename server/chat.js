@@ -3,17 +3,14 @@ import {questions} from '../src/data/knowledge.js';
 import {officialLinks} from '../src/data/officialLinks.js';
 import {normalize, searchQuestions} from '../src/utils/searchQuestions.js';
 
-const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
-const DEFAULT_MODEL = 'google/gemma-4-26b-a4b-it:free';
-const DEFAULT_FALLBACK_MODEL = 'openrouter/free';
-const PROVIDER_POLICY = {data_collection:'deny',max_price:{prompt:0,completion:0,request:0,image:0}};
+const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_MODEL = 'qwen/qwen3.8-27b';
 const MAX_TOKENS = 1024;
-const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}\/[a-z0-9][a-z0-9._-]{0,100}(?::[a-z0-9_-]{1,24})?$/;
+const MODEL_ID = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)?$/i;
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_HISTORY = 6;
 const WINDOW_MS = 60_000;
 const CHAT_TIMEOUT_MS = 45_000;
-const FIRST_ATTEMPT_SHARE = 24 / 45;
 const SYSTEM = `Você é o Assistente CEUMA, um protótipo acadêmico do Grupo M16, não um canal oficial.
 Responda em português brasileiro, com linguagem clara, acolhedora e objetiva. Use apenas os trechos recuperados como base factual; o histórico ajuda a entender referências do estudante, mas não confirma fatos. Se faltar informação, diga isso e indique o atendimento oficial quando necessário.
 Não invente procedimentos, taxas, datas, documentos exigidos, prazos ou referências. Preserve avisos de pendência e de vigência. Não peça CPF, matrícula, senha ou outros dados pessoais e não execute procedimentos.
@@ -77,169 +74,132 @@ function retrieve(message, history) {
   return previous && followUp ? retrieve(previous.content, []) : {items:[], shortcuts:[]};
 }
 
-const knownCodes = new Set(['invalid_request_error','invalid_request','unsupported_parameter','rate_limit_exceeded',
-  'invalid_api_key','authentication_error','insufficient_quota','permission_denied','model_not_found',
-  'provider_error','server_error','service_unavailable','context_length_exceeded','content_filter']);
-const terminalCodes = new Set([401,402,403,429,'invalid_api_key','authentication_error','insufficient_quota',
-  'permission_denied','rate_limit_exceeded','content_filter']);
-const finishReasons = new Set(['stop','length','content_filter','error','tool_calls']);
-const nativeFinishReasons = new Set([...finishReasons,'STOP','MAX_TOKENS','SAFETY','RECITATION','OTHER',
-  'end_turn','max_tokens','stop_sequence','tool_use','completed','eos_token']);
-const tokenLimitReasons = new Set(['MAX_TOKENS','max_tokens','length']);
+const finishReasons = new Set(['stop','length','content_filter','error','tool_calls','function_call']);
+const httpFailureStages = new Map([
+  [400,'upstream_config_error'],[401,'upstream_auth_error'],[403,'upstream_permission_error'],
+  [404,'upstream_config_error'],[422,'upstream_config_error'],[429,'upstream_rate_limit'],
+]);
+const numberOrNull = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+const validModel = model => typeof model === 'string' && model.length <= 128 && MODEL_ID.test(model);
 
-function freeModel(value, fallback) {
-  const id = value?.trim();
-  return id === DEFAULT_FALLBACK_MODEL || (id?.endsWith(':free') && MODEL_ID.test(id)) ? id : fallback;
+function readLimit(headers, name) {
+  const value = headers.get(name);
+  return value && /^\d+$/.test(value) ? numberOrNull(Number(value)) : null;
 }
 
 function responseMetadata(choice, usage) {
   const content = choice?.message?.content;
-  const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
   return {
     finishReason:finishReasons.has(choice?.finish_reason) ? choice.finish_reason : null,
-    nativeFinishReason:nativeFinishReasons.has(choice?.native_finish_reason) ? choice.native_finish_reason : null,
     contentPresent:content != null,
     contentLength:typeof content === 'string' ? content.length : null,
-    hasReasoning:Boolean(choice?.message?.reasoning || choice?.message?.reasoning_details?.length),
-    promptTokens:count(usage?.prompt_tokens),
-    completionTokens:count(usage?.completion_tokens),
-    reasoningTokens:count(usage?.completion_tokens_details?.reasoning_tokens),
-    cost:Number.isFinite(usage?.cost) && usage.cost >= 0 ? usage.cost : null,
+    hasReasoning:Boolean(choice?.message?.reasoning) || (typeof content === 'string' && /<\/?think\b/i.test(content)),
+    promptTokens:numberOrNull(usage?.prompt_tokens),
+    completionTokens:numberOrNull(usage?.completion_tokens),
+    reasoningTokens:numberOrNull(usage?.completion_tokens_details?.reasoning_tokens),
   };
 }
 
 function emptyAnswerReason(choice, content, metadata) {
   if (!choice) return 'missing_choice';
   if (metadata.contentPresent && typeof content !== 'string') return 'unsupported_content_type';
-  if (metadata.finishReason === 'length' || tokenLimitReasons.has(metadata.nativeFinishReason)) return 'token_limit';
+  if (metadata.finishReason === 'length') return 'token_limit';
   if (!metadata.contentPresent) return 'missing_content';
   return content.trim() ? 'filtered_text' : 'blank_content';
 }
 
-function safeCode(value) {
-  if ((typeof value === 'number' || typeof value === 'string') && /^\d{3}$/.test(String(value))) return Number(value);
-  return knownCodes.has(value) ? value : null;
-}
-
-function canRetry(status, code, providerCode) {
-  return ![status,code,providerCode].some(value=>terminalCodes.has(value)) &&
-    ([400,404,422].includes(status) || status >= 500 || status === 200);
-}
-
-function readProviderCode(error) {
-  const metadata = error?.metadata;
-  const explicit = safeCode(metadata?.provider_error_code ?? metadata?.code ?? metadata?.error?.code);
-  if (explicit !== null) return explicit;
-  const raw = metadata?.raw;
-  if (typeof raw !== 'string' || raw.length > 8192) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return safeCode(parsed?.error?.code ?? parsed?.code);
-  } catch {
-    return null;
-  }
-}
-
-async function complete({fetcher, token, startedAt, timeout, data, model, fallbackModel, log}) {
-  const attempts = [
-    {model, messages:[{role:'system',content:SYSTEM},{role:'user',content:data}]},
-    // Some free endpoints accept a user message but reject a separate system role.
-    {model:fallbackModel, messages:[{role:'user',content: SYSTEM + '\n\nDados da consulta (JSON):\n' + data}]},
-  ];
+async function complete({fetcher, token, startedAt, timeout, data, model, log}) {
   const unavailable = {status:503,error:'unavailable'};
   const timedOut = {status:504,error:'timeout'};
-  const deadline = startedAt + timeout;
+  const started = performance.now();
+  const remaining = Math.floor(startedAt + timeout - started);
   const totalMs = () => Math.round(performance.now() - startedAt);
-  for (const [index, {model,messages}] of attempts.entries()) {
-    const started = performance.now();
-    const remaining = deadline - started;
-    const details = {attempt:index + 1,model};
-    if (remaining < 1) {
-      log('upstream_timeout',{...details,phase:'budget',totalMs:totalMs()});
-      return timedOut;
-    }
-    // The first request may stall after HTTP 200. Keep part of the budget for the fallback.
-    const attemptMs = Math.max(1, Math.floor(index === 0 ? Math.min(remaining, timeout * FIRST_ATTEMPT_SHARE) : remaining));
-    const signal = AbortSignal.timeout(attemptMs);
-    const hasFallback = index + 1 < attempts.length;
-    log('upstream_request',{...details, attemptMs, maxTokens:MAX_TOKENS, totalMs:totalMs()});
-    let response;
-    try {
-      response = await fetcher(ENDPOINT,{
-        method:'POST',
-        headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},
-        redirect:'error', signal,
-        body:JSON.stringify({model,provider:PROVIDER_POLICY,max_tokens:MAX_TOKENS,messages}),
-      });
-    } catch {
-      log(signal.aborted ? 'upstream_timeout' : 'upstream_transport_error',{
-        ...details,phase:'headers',totalMs:totalMs(),
-      });
-      if (signal.aborted && hasFallback) continue;
-      return signal.aborted ? timedOut : unavailable;
-    }
-    const status = response.status;
-    const headersAt = performance.now();
-    const headersMs = Math.round(headersAt - started);
-    log('upstream_headers',{...details,status,headersMs,totalMs:totalMs()});
-    let body;
-    try {
-      body = await response.text();
-    } catch {
-      log(signal.aborted ? 'upstream_timeout' : 'upstream_body_error',{
-        ...details,status,phase:'body',headersMs,bodyMs:Math.round(performance.now()-headersAt),totalMs:totalMs(),
-      });
-      if (status === 429) return {status:429,error:'rate_limit'};
-      if (!canRetry(status,null,null)) return unavailable;
-      if (hasFallback) continue;
-      return signal.aborted ? timedOut : unavailable;
-    }
-    const metrics = {...details,status,headersMs,bodyMs:Math.round(performance.now()-headersAt),totalMs:totalMs()};
-    let parsed;
-    try {
-      parsed = JSON.parse(body);
-    } catch {
-      log('upstream_json_error',metrics);
-    }
-    const choice = parsed?.choices?.[0];
-    const error = parsed?.error ?? choice?.error;
-    const code = safeCode(error?.code);
-    const providerCode = readProviderCode(error);
-    const metadata = responseMetadata(choice, parsed?.usage);
-    const {finishReason} = metadata;
-    const actualModel = typeof parsed?.model === 'string' && MODEL_ID.test(parsed.model) ? parsed.model : null;
-    const responseDetails = {...metrics,actualModel,code,providerCode,...metadata};
-    if (!response.ok || error || finishReason === 'error' || finishReason === 'content_filter') {
-      log(response.ok ? 'upstream_payload_error' : 'upstream_http_error',responseDetails);
-      if ([status,code,providerCode].some(value=>value === 429 || value === 'rate_limit_exceeded')) {
-        return {status:429,error:'rate_limit'};
-      }
-      if (finishReason === 'content_filter' || !canRetry(status,code,providerCode)) return unavailable;
-      continue;
-    }
-    if (parsed === undefined) continue;
-    const content = choice?.message?.content;
-    const answer = typeof content === 'string'
-      ? content.replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').trim().slice(0,2200) : '';
-    if (!answer) {
-      log('upstream_empty_answer',{...responseDetails,emptyReason:emptyAnswerReason(choice,content,metadata)});
-      continue;
-    }
-    log('upstream_answer',responseDetails);
-    return {answer};
+  if (remaining < 1) {
+    log('upstream_timeout',{phase:'budget',totalMs:totalMs()});
+    return timedOut;
   }
-  return unavailable;
+  const signal = AbortSignal.timeout(remaining);
+  log('upstream_request',{maxTokens:MAX_TOKENS,totalMs:totalMs()});
+  let response;
+  try {
+    response = await fetcher(ENDPOINT,{
+      method:'POST',
+      headers:{authorization:'Bearer ' + token,'content-type':'application/json'},
+      redirect:'error',signal,
+      body:JSON.stringify({
+        model,messages:[{role:'system',content:SYSTEM},{role:'user',content:data}],
+        ...(model === DEFAULT_MODEL ? {reasoning_effort:'none'} : {}),
+        max_completion_tokens:MAX_TOKENS,temperature:0.3,stream:false,
+      }),
+    });
+  } catch {
+    log(signal.aborted ? 'upstream_timeout' : 'upstream_transport_error',{phase:'headers',totalMs:totalMs()});
+    return signal.aborted ? timedOut : unavailable;
+  }
+
+  const {status,headers} = response;
+  const headersAt = performance.now();
+  const limits = {
+    requestLimit:readLimit(headers,'x-ratelimit-limit-requests'),
+    remainingRequests:readLimit(headers,'x-ratelimit-remaining-requests'),
+    tokenLimit:readLimit(headers,'x-ratelimit-limit-tokens'),
+    remainingTokens:readLimit(headers,'x-ratelimit-remaining-tokens'),
+  };
+  const initialMetrics = {status,headersMs:Math.round(headersAt - started),...limits};
+  if (!response.ok) {
+    const retryAfter = status === 429 ? readLimit(headers,'retry-after') : null;
+    log(httpFailureStages.get(status) ?? 'upstream_unavailable',{...initialMetrics,retryAfter,totalMs:totalMs()});
+    response.body?.cancel().catch(() => {});
+    return status === 429 ? {status:429,error:'rate_limit',retryAfter} : unavailable;
+  }
+  log('upstream_headers',{...initialMetrics,totalMs:totalMs()});
+  let body;
+  try {
+    body = await response.text();
+  } catch {
+    log(signal.aborted ? 'upstream_timeout' : 'upstream_body_error',{
+      ...initialMetrics,phase:'body',bodyMs:Math.round(performance.now()-headersAt),totalMs:totalMs(),
+    });
+    return signal.aborted ? timedOut : unavailable;
+  }
+  const metrics = {...initialMetrics,bodyMs:Math.round(performance.now()-headersAt),totalMs:totalMs()};
+  let parsed;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    log('upstream_json_error',metrics);
+    return unavailable;
+  }
+
+  const choice = parsed?.choices?.[0];
+  const metadata = responseMetadata(choice,parsed?.usage);
+  const actualModel = validModel(parsed?.model) ? parsed.model : null;
+  const responseDetails = {...metrics,actualModel,...metadata};
+  if (parsed?.error || choice?.error || ['error','content_filter'].includes(metadata.finishReason)) {
+    log('upstream_payload_error',responseDetails);
+    return unavailable;
+  }
+  const content = choice?.message?.content;
+  const answer = typeof content === 'string' ? content
+    .replace(/<think\b[^>]*>[\s\S]*?(?:<\/think\s*>|$)/gi,'')
+    .replace(/^[\s\S]*<\/think\s*>/i,'')
+    .replace(/(?:https?:\/\/|www\.)[^\s<>]+/gi,'').trim().slice(0,2200) : '';
+  if (!answer) {
+    log('upstream_empty_answer',{...responseDetails,emptyReason:emptyAnswerReason(choice,content,metadata)});
+    return unavailable;
+  }
+  log('upstream_answer',responseDetails);
+  return {answer};
 }
 
 export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_MS, now = Date.now,
-  model = process.env.OPENROUTER_MODEL, fallbackModel = process.env.OPENROUTER_FALLBACK_MODEL,
+  model = process.env.GROQ_MODEL?.trim() || DEFAULT_MODEL,
   logger = event => console.info('[ceuma-chat]', JSON.stringify(event))} = {}) {
-  const primary = freeModel(model, DEFAULT_MODEL);
-  const alternative = freeModel(fallbackModel, DEFAULT_FALLBACK_MODEL);
   const buckets = new Map();
   let resetAt = 0;
   let total = 0;
   let inFlight = 0;
+  let providerRetryAt = 0;
 
   return async function chat(request) {
     const startedAt = performance.now();
@@ -250,12 +210,13 @@ export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_
     if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return failed(415,'invalid_request');
     }
-    const token = (key ?? process.env.OPENROUTER_API_KEY)?.trim();
+    const token = (key ?? process.env.GROQ_API_KEY)?.trim();
     const production = process.env.VERCEL_ENV === 'production';
     const trace = randomUUID();
-    const log = (stage, details) => logger({trace,stage,...details});
-    log('config',{keyAvailable:Boolean(token),production});
-    if (production || !token) return failed(503,'unavailable');
+    const modelValid = validModel(model);
+    const log = (stage, details) => logger({trace,stage,provider:'groq',model:modelValid ? model : null,...details});
+    log('config',{keyAvailable:Boolean(token),production,modelValid});
+    if (production || !token || !modelValid) return failed(503,'unavailable');
 
     const time = now();
     if (time >= resetAt) {
@@ -296,9 +257,21 @@ export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_
           return {label,status,note};
         }),
       }));
-      const result = await complete({fetcher,token,startedAt,timeout,model:primary,fallbackModel:alternative,log,
+      const cooldown = Math.ceil((providerRetryAt - now()) / 1000);
+      if (cooldown > 0) {
+        log('upstream_cooldown',{retryAfter:cooldown});
+        return failed(429,'rate_limit',{'retry-after':String(cooldown)});
+      }
+      const result = await complete({fetcher,token,startedAt,timeout,model,log,
         data:JSON.stringify({trechos:context,historico:history,pergunta:message})});
-      if (!result.answer) return failed(result.status,result.error);
+      if (!result.answer) {
+        const {retryAfter} = result;
+        if (retryAfter != null) {
+          providerRetryAt = Math.max(providerRetryAt,now() + retryAfter * 1000);
+          return failed(result.status,result.error,{'retry-after':String(retryAfter)});
+        }
+        return failed(result.status,result.error);
+      }
       return ok({kind:'ai',answer:result.answer,sourceIds,shortcuts});
     } finally {
       inFlight--;
