@@ -52,6 +52,10 @@ function periodOf(value, today) {
   return stated ? {semester:stated} : {};
 }
 
+export function statedCalendarPeriods(value, clock) {
+  return periodOf(value,todayInFortaleza(clock)).periods ?? [];
+}
+
 const events = [
   ['publication',/\b(?:nota|notas|resultado)\b.*\b(?:sai|saem|sair|publica\w*|divulg\w*|disponiv\w*|aparece\w*|lancad\w*)\b|\b(?:sai|saem|sair|publica\w*|divulg\w*|disponiv\w*|aparece\w*|lancad\w*)\b.*\b(?:nota|notas|resultado)\b/],
   ['diaries',/\bdiarios?\b/],

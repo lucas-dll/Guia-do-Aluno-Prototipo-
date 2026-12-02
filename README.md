@@ -1,4 +1,4 @@
-# Guia do Aluno CEUMA · V3.0 RC · Grupo M16
+# Guia do Aluno CEUMA · V3.0 RC.1 · Grupo M16
 
 Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
@@ -26,7 +26,9 @@ O frontend envia a pergunta e até três pares recentes de mensagens para `POST 
 
 ### Continuidade da conversa
 
-O assistente resolve localmente esclarecimentos sobre calendário, acesso ao AVA e cálculo de nota. Após uma pergunta de esclarecimento, a conversa guarda a etapa no estado em memória do navegador. O servidor assina esse estado, que expira em 30 minutos e não vai para a Groq. Respostas curtas como “presencial”, “2027.1” e “sim” são interpretadas no assunto ativo. A memória da sessão é apagada com o reinício do atendimento.
+A RC.1 entende complementos naturais sobre datas e modalidades. O assistente mantém o assunto enquanto houver uma relação plausível, pede confirmação para anos digitados de forma incompleta e busca datas sempre nos registros estruturados. O estado assinado expira em 30 minutos, fica em memória no navegador e não é enviado à Groq. Quando necessário, o servidor pode reconstruir o assunto pelas mensagens recentes do estudante. Aceitar um período sugerido com uma confirmação curta exige estado assinado válido.
+
+No AVA, uma modalidade informada junto com detalhes de turno continua válida para localizar atividades nas disciplinas ou recuperar acesso. Quando houver dúvida entre tarefas da disciplina e atividades complementares, o assistente pede esclarecimento.
 
 A substitutiva é calculada a partir das duas médias bimestrais completas, quando confirmada a regra geral das disciplinas presenciais teóricas ou teórico-práticas. A referência é a Resolução CEPE 182/2023. Disciplinas com regras específicas são encaminhadas para confirmação com docente ou coordenação. As respostas aceitam Markdown simples. Os links clicáveis aparecem nas fontes escolhidas pelo servidor.
 
@@ -72,6 +74,8 @@ O endpoint aceita JSON de mesma origem, até 32 KiB por requisição e 900 carac
 Abra o [Guia do Aluno CEUMA](https://guia-do-aluno-omega.vercel.app/) no navegador ou escaneie o QR exibido no desktop. O celular pode usar outra rede Wi-Fi ou dados móveis (4G/5G). Basta ter Internet para acessar o endereço público. O notebook e o servidor Vite podem ficar desligados.
 
 O QR geral abre a página inicial, e um QR contextual do quiosque abre a orientação em modo pessoal. Na RC, o QR geral aparece no estado inicial do desktop e usa `VITE_GUIA_URL` quando preenchido. Em um Preview, configure um endereço apropriado para essa versão antes de divulgar o QR. Sem endereço explícito, a tela inicial da RC mantém o QR pendente. Um endereço diferente do exibido no navegador recebe um aviso de que pode abrir outra versão. O Vercel pode exigir autenticação também no celular.
+
+Para o QR da RC.1, abra **Guia do Aluno → Settings → Environment Variables** no Vercel e defina `VITE_GUIA_URL=https://guia-do-aluno-git-feature-v30-ai-lucas-e8b6.vercel.app/` para **Preview**, de preferência com o filtro da branch `feature/v3.0-ai`. Em seguida, faça um **Redeploy** da RC.1 no ambiente Preview. O QR e o compartilhamento passam a usar esse destino. A proteção de acesso continua valendo no celular.
 
 Em produção, sem a variável, o QR usa o endereço público em que a página foi aberta. A produção está na V2.3.1. O endereço público da produção não representa a RC. [Ambientes do Vercel](https://vercel.com/docs/deployments/environments)
 
@@ -162,7 +166,7 @@ npm test
 
 Esse comando compila e executa a suíte essencial com Node e jsdom. Dependências de teste (`jsdom`, `jsqr`, `@resvg/resvg-js`) ficam em `devDependencies`; não integram o código entregue ao navegador.
 
-A suíte cobre as rotas legadas, o modo quiosque, as 35 orientações guiadas, os QRs, o histórico, as fontes, o Markdown e o tratamento de erros. Para a RC, também verifica os complementos informais de calendário, as quebras de linha, a recuperação de senha do AVA, o envio de sugestões pelo backend e a limpeza do estado assinado ao reiniciar.
+A suíte cobre as rotas legadas, o modo quiosque, as 35 orientações guiadas, os QRs, o histórico, as fontes, o Markdown e o tratamento de erros. Para a RC e a RC.1, também verifica os complementos informais de calendário, as quebras de linha, a recuperação de senha do AVA, o envio de sugestões pelo backend e a limpeza do estado assinado ao reiniciar.
 
 Os testes de layout no Chrome usam respostas simuladas. A validação com a Groq requer o Preview autenticado. Leitura física de QR por smartphone, uso em dispositivos reais e leitor de tela são verificações separadas.
 
