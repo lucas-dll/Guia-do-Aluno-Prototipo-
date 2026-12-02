@@ -64,7 +64,9 @@
 .rc-pocket-code a { display:none; }
 .rc-pocket-text h2 { margin:0; font-size:1rem; }
 .rc-pocket-text p { margin:3px 0 0; color:var(--rc-muted); font-size:.82rem; }
-.rc-pocket-text button { min-height:44px; padding:4px 0; border:0; background:transparent; color:#084e72; font-size:.82rem; text-decoration:underline; text-underline-offset:2px; }
+.rc-pocket-text button, .rc-pocket-links a { min-height:44px; padding:4px 0; border:0; background:transparent; color:#084e72; font-size:.82rem; text-decoration:underline; text-underline-offset:2px; }
+.rc-pocket-links { display:flex; align-items:flex-start; flex-wrap:wrap; column-gap:12px; }
+.rc-pocket-links a { display:inline-flex; align-items:center; }
 .rc-pocket-text .rc-qr-note { max-width:42ch; line-height:1.4; }
 .rc-app > footer, .rc-mobile-footer { padding:11px 24px; font-size:.75rem; }
 .rc-mobile-footer { display:none; }

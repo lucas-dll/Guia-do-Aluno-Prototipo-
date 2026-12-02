@@ -39,8 +39,8 @@ const affirmative = /^(?:sim(?: isso| claro| mesmo)?|(?:e )?isso(?: ai| mesmo)?|
 const negative = /^(?:nao(?: (?:e|era) ess[ea](?: ano| semestre| periodo)?)?|outro (?:ano|semestre|periodo))$/;
 const avaTopic = /\b(?:ava|moodle|ambiente virtual|sala de aula virtual)\b/;
 const explicitPeriod = /\b20\d{2}(?:[./-][12])?\b/g;
-const periodPrefix = /^(?:(?:na verdade|quis dizer|me refiro a|estava falando de) |(?:e|a|as|o|os|de|do|da|dos|das|em|no|na|para|pra|nao|era|seria|digo|corrigindo) )+/;
-const periodSuffix = / (?:mesmo|no caso|entao|por favor)$/;
+const periodPrefix = /^(?:(?:na verdade|quis dizer|me refiro a|estava falando de|isso mesmo|e isso) |(?:e|a|as|o|os|de|do|da|dos|das|em|no|na|para|pra|nao|era|seria|digo|corrigindo|sim|isso) )+/;
+const periodSuffix = /(?: (?:mesmo|no caso|entao|por favor|isso|correto|sim))+$/;
 const periodValue = /^(?:20\d{2}(?: [12])?|primeiro semestre|segundo semestre|ano que vem|proximo ano|este ano|neste ano|ano passado|neste semestre|este semestre|proximo semestre|semestre passado)$/;
 const previousPeriod = /\b(?:(?:primeiro|segundo|[12][º°]?|neste|este|pr[oó]ximo|[uú]ltimo) semestre|semestre (?:passado|[12])|ano que vem|pr[oó]ximo ano|este ano|neste ano|ano passado)\b/gi;
 const separateTopic = /\b(?:outro assunto|mudando de assunto|boleto|pagamento|biblioteca|prazo de matricula|rematricula|trancamento|declaracao|fies|prouni|pro uni|atividades complementares|horas complementares)\b/;
@@ -52,6 +52,15 @@ const otherAcademicIntent = /\b(?:retific\w*|revisao de notas?|nota .*errad[ao]|
 function periodFragment(q) {
   return q.replace(periodPrefix,'').replace(/^(?:ano|semestre) (?=\d{2,})/,'').replace(periodSuffix,'')
     .replace(/^(?:([12]) semestre|semestre ([12]))$/,(_,before,after)=>(before ?? after) === '1' ? 'primeiro semestre' : 'segundo semestre');
+}
+
+function semesterChoice(q) {
+  const fragment = periodFragment(q.replace(/^quero (?:consultar |ver )?/,'').replace(/^so /,''));
+  if (/^(?:[12] e [12]|(?:os )?dois(?: semestres)?|ambos(?: os semestres)?|(?:primeiro e segundo) semestres?)$/.test(fragment) &&
+    !/^([12]) e \1$/.test(fragment)) return 'both';
+  if (/^(?:1|primeiro(?: semestre)?)$/.test(fragment)) return 'first';
+  if (/^(?:2|segundo(?: semestre)?)$/.test(fragment)) return 'second';
+  return null;
 }
 
 function yearCandidates(message,q) {
@@ -150,6 +159,18 @@ function calendarTurn(message, q, state, clock, replay) {
   }
   if (!replay && state.proposed && affirmative.test(q)) return replacePeriod(state.query,state.proposed,clock);
   if (state.proposed && negative.test(q)) return {answer:'Qual ano e semestre você quer consultar?',state:{...state,proposed:null}};
+  if (/^(?:e )?(?:quando (?:e|vai ser) isso|qual (?:e )?a data(?: mesmo| disso)?|pode repetir a data)$/.test(q) &&
+    state.year && !state.proposed) return state.query;
+  const selection = semesterChoice(q);
+  if (selection) {
+    const years = [...new Set(statedCalendarPeriods(state.query,clock).map(({year})=>year))];
+    const year = state.year ?? (years.length === 1 ? years[0] : undefined);
+    if (year && !state.proposed) {
+      const suffix = selection === 'both' ? '' : selection === 'first' ? '.1' : '.2';
+      return replacePeriod(state.query,String(year)+suffix,clock);
+    }
+    return {answer:'Qual ano você quer consultar para esses semestres?',state:{...state,missing:'period',proposed:null}};
+  }
   const fragment = calendarFragment(message,q,state.missing);
   if (!fragment) return null;
   const value = message.replace(/[.!?]+$/,'');
@@ -185,22 +206,28 @@ function contextualClarification(q, previous) {
 function resolveTurn(message, history, previous, clock, replay = false) {
   const q = normalize(message).replace(/^(?:(?:ok|okay|certo|beleza|entendi) )+/,'');
   const ava = avaReply(q,previous?.intent==='ava' ? previous : null);
-  if (ava) return {reply:ava};
+  if (ava) return {reply:ava,topic:'ava'};
   const grades = gradeReply(message,q,previous?.intent==='grades' ? previous : null);
-  if (grades) return {reply:grades};
+  if (grades) return {reply:grades,topic:'grades'};
 
   const carried = calendarTurn(message,q,previous?.intent==='calendar' ? previous : null,clock,replay);
-  if (carried && typeof carried !== 'string') return {reply:carried};
+  if (carried && typeof carried !== 'string') return {reply:carried,topic:'calendar'};
   const effectiveMessage = carried ? carried.trim().replace(/\s+/g,' ') : message;
   const calendar = resolveCalendar(effectiveMessage,carried ? [] : history,clock);
-  if (!calendar) return {reply:contextualClarification(q,previous)};
+  if (!calendar) {
+    const reply = contextualClarification(q,previous);
+    return reply ? {reply,topic:previous.intent,clarification:true} : {};
+  }
   const {missing,...reply} = calendar;
   // An explicit answer overrides a suggestion. The suggestion itself never supplies dates.
   const proposed = missing === 'period' && !carried && !replay ? currentCalendarPeriod(clock) : null;
   const storedQuestion = effectiveMessage.length <= 900 ? effectiveMessage : null;
-  const state = storedQuestion ? {intent:'calendar',query:storedQuestion,missing,proposed} : undefined;
+  const periods = statedCalendarPeriods(effectiveMessage,clock);
+  const years = [...new Set(periods.map(({year})=>year))];
+  const state = storedQuestion ? {intent:'calendar',query:storedQuestion,missing,proposed,
+    year:years.length === 1 ? years[0] : undefined,semester:periods.length === 1 ? periods[0].semester : undefined} : undefined;
   if (proposed) reply.answer = 'Você está perguntando sobre o semestre ' + proposed + '?';
-  return {calendar:reply,state,effectiveMessage};
+  return {calendar:reply,state,effectiveMessage,topic:'calendar'};
 }
 
 export function resolveConversation(message, history, previous, clock) {

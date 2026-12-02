@@ -6,6 +6,7 @@ import './ai-chat.css';
 
 const MAX_MESSAGE = 900;
 const HISTORY_LIMIT = 6;
+const HISTORY_ANSWER_LIMIT = 2200;
 const errors = {
   rate_limit:'O serviço atingiu o limite de consultas. Aguarde um pouco e tente novamente ou use as orientações guiadas.',
   personal_data:'Remova dados pessoais da mensagem e tente enviar novamente.',
@@ -21,7 +22,7 @@ function Answer({reply, navigate}) {
     {!!(reply.sourceRefs?.length || reply.sourceIds?.length) && <div className="ai-sources">
       <strong>Fontes do guia</strong>
       {reply.sourceRefs?.length
-        ? reply.sourceRefs.map(source => <OfficialLink key={source.id} source={source}/>)
+        ? reply.sourceRefs.map(source => <OfficialLink key={source.id+'-'+source.url} source={source}/>)
         : reply.sourceIds.map(id => <OfficialLink key={id} id={id}/>)}
     </div>}
     {!!reply.shortcuts?.length && <div className="chat-options">
@@ -67,7 +68,7 @@ export default function AiChat({visible, onGuided, navigate, onNavigate}) {
     setError(null);
     const history = turns.slice(-HISTORY_LIMIT / 2).flatMap(turn => [
       {role:'user', content:turn.message},
-      {role:'assistant', content:turn.reply.answer},
+      {role:'assistant', content:turn.reply.answer.slice(0,HISTORY_ANSWER_LIMIT)},
     ]);
     const timeout = window.setTimeout(() => controller.abort(), 55_000);
 

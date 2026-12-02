@@ -75,6 +75,11 @@ export function validateKnowledge(base) {
 }
 
 export const knowledge = validateKnowledge(data);
+const byId = new Map(knowledge.records.map(record=>[record.id,record]));
+
+export function knowledgeRecords(ids) {
+  return ids.map(id=>byId.get(id)).filter(Boolean);
+}
 
 export function sourceReferences(records) {
   const grouped = new Map();

@@ -5,8 +5,8 @@ import { JSDOM } from 'jsdom';
 import { questions,categories } from '../src/data/knowledge.js';
 const script=readFileSync('dist/assets/'+readdirSync('dist/assets').find(n=>n.endsWith('.js')),'utf8');
 const tick=()=>new Promise(r=>setTimeout(r,50));
-async function boot(path='') {
-  const dom=new JSDOM('<div id="root"></div>',{url:'https://guia.example/prototipo/'+path,runScripts:'outside-only',pretendToBeVisual:true});
+async function boot(path='',host='https://guia-do-aluno-omega.vercel.app/prototipo/') {
+  const dom=new JSDOM('<div id="root"></div>',{url:host+path,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window; w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
   const intervals=new Map();let seq=0;
   w.setInterval=fn=>{intervals.set(++seq,fn);return seq;};w.clearInterval=id=>intervals.delete(id);
@@ -416,7 +416,7 @@ test('QR da página inicial codifica o mesmo endereço usado pelo compartilhamen
     const decoded = jsQR(new Uint8ClampedArray(result.pixels),result.width,result.height);
     const link = d.querySelector('.rc-pocket a');
     assert.equal(decoded?.data,link.href);
-    if (link.href !== 'https://guia.example/prototipo/') assert(d.querySelector('.rc-qr-note'));
+    assert.equal(d.querySelector('.rc-pocket-links a').href,link.href);
     const shares=[];
     w.navigator.share = async value=>shares.push(value.url);
     d.querySelector('.rc-pocket button').click();
@@ -425,16 +425,51 @@ test('QR da página inicial codifica o mesmo endereço usado pelo compartilhamen
   } finally {close();}
 });
 
-test('Preview só publica QR com destino configurado e sinaliza quando abre outra publicação', async ()=>{
+test('Preview aceita os aliases do projeto atual e separa produção, por ambiente', async ()=>{
   const {rcShareDestination} = await import('../src/utils/guideUrls.js');
-  const preview = 'https://guia-git-feature.vercel.app/';
+  const preview = 'https://guia-do-aluno-git-feature-v30-ai-lucas-e8b6.vercel.app/';
   const production = 'https://guia-do-aluno-omega.vercel.app/';
-  assert.equal(rcShareDestination('',preview,true).url,null);
-  const alternate = rcShareDestination(production,preview,true);
-  assert.equal(alternate.url,production);
-  assert.match(alternate.notice,/outra versão/);
-  const explicit = rcShareDestination(preview,preview,true);
-  assert.equal(explicit.url,preview);
-  assert.match(explicit.notice,/exigir acesso/);
+  const hosted = 'https://guia-do-aluno-exemplo-lucas-e8b6.vercel.app/';
+  const deployment = {environment:'preview',previewHosts:[new URL(hosted).hostname]};
+  assert.equal(rcShareDestination('',hosted,true,deployment).url,hosted);
+  assert.equal(rcShareDestination(preview,hosted,true,deployment).url,preview);
+  const alternate = rcShareDestination(production,hosted,true,deployment);
+  assert.equal(alternate.url,hosted);
+  assert.match(alternate.notice,/esta versão/);
+  assert.match(rcShareDestination(preview,preview,true).notice,/exigir acesso/);
   assert.deepEqual(rcShareDestination('',production,false),{url:production,notice:''});
+});
+
+test('RC.2 QR prefere o Preview atual a um destino ausente, antigo ou inseguro', async ()=>{
+  const {rcShareDestination} = await import('../src/utils/guideUrls.js');
+  const preview = 'https://guia-do-aluno-git-feature-v30-ai-lucas-e8b6.vercel.app/';
+  const production = 'https://guia-do-aluno-omega.vercel.app/';
+  for (const configured of ['',production,'http://127.0.0.1:5173/','https://outro-site.vercel.app/','javascript:alert(1)']) {
+    const share = rcShareDestination(configured,preview+'?token=privado#chat',true);
+    assert.equal(share.url,preview);
+    assert.match(share.notice,/Vercel/);
+  }
+  assert.equal(rcShareDestination(preview+'?token=privado#chat',preview,true).url,preview);
+  assert.equal(rcShareDestination('', 'https://outro-site.vercel.app/',true).url,null);
+  assert.equal(rcShareDestination('', 'https://192.168.1.12/',true).url,null);
+});
+
+test('RC.2 decodifica o QR do Preview e usa o mesmo alias para o link e o compartilhamento', async ()=>{
+  const [{Resvg},{default:jsQR}] = await Promise.all([import('@resvg/resvg-js'),import('jsqr')]);
+  const preview='https://guia-do-aluno-git-feature-v30-ai-lucas-e8b6.vercel.app/';
+  const {w,d,close}=await boot('?token=privado',preview);
+  try {
+    const svg = d.querySelector('.rc-pocket svg');
+    assert(svg);
+    const result = new Resvg(new w.XMLSerializer().serializeToString(svg),{fitTo:{mode:'width',value:472}}).render();
+    const decoded = jsQR(new Uint8ClampedArray(result.pixels),result.width,result.height);
+    assert.equal(decoded?.data,preview);
+    assert.equal(d.querySelector('.rc-pocket-links a').href,preview);
+    assert.match(d.querySelector('.rc-qr-note').textContent,/Vercel/);
+    let shared;
+    w.navigator.share = async value=>{shared=value.url;};
+    d.querySelector('.rc-pocket button').click();
+    await tick();
+    assert.equal(shared,preview);
+  } finally {close();}
 });

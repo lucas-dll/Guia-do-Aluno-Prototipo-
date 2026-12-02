@@ -45,9 +45,9 @@ function QuickLinks({onNavigate,onSelect}) {
 }
 
 function shareDestination() {
-  const preview = import.meta.env.CEUMA_VERCEL_PREVIEW ||
-    /-git-.+\.vercel\.app$/i.test(window.location.hostname);
-  return rcShareDestination(import.meta.env.VITE_GUIA_URL,window.location.href,preview);
+  const deployment = import.meta.env.CEUMA_DEPLOYMENT;
+  return rcShareDestination(import.meta.env.VITE_GUIA_URL,window.location.href,
+    deployment.environment === 'preview',deployment,import.meta.env.BASE_URL);
 }
 
 export function AssistantHeader({onNavigate,onNew}) {
@@ -127,7 +127,10 @@ export function AssistantStart({send,onNavigate}) {
         <h2 id="rc-pocket-title">Guia no seu bolso!</h2>
         <p>Continue utilizando pelo celular.</p>
         {notice && <p className="rc-qr-note">{notice}</p>}
-        {url ? <ShareGuide destination={url}/> : !notice && <p className="rc-qr-note">Configure um endereço acessível pelo celular para gerar o QR.</p>}
+        {url ? <div className="rc-pocket-links">
+          <ShareGuide destination={url}/>
+          <a href={url}>Abrir link do Guia</a>
+        </div> : !notice && <p className="rc-qr-note">Configure um endereço acessível pelo celular para gerar o QR.</p>}
       </div>
     </section>
     <GuideFooter className="rc-mobile-footer"/>

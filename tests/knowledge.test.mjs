@@ -118,3 +118,87 @@ test('Recusa data inventada pela Groq e limita o contexto aos registros pertinen
   assert(context.trechos.length <= 3 && context.trechos[0].id === 'kb-001');
   assert(!data.includes('Renovar empréstimo') && !data.includes('cal2027'));
 });
+
+test('RC.2 separa aproveitamento convencional, isolada, FIES e extraordinário pelos IDs', ()=>{
+  const ordinary = ids('Sou transferido de outra universidade, já cursei disciplinas e quero aproveitamento e critérios de equivalência.');
+  assert(ordinary.includes('kb-030') && ordinary.includes('kb-031'));
+  assert(!ordinary.some(id=>['kb-032','kb-070','kb-077','kb-078','kb-079','kb-080'].includes(id)));
+  assert.deepEqual(ids('Posso cursar disciplina isolada em outra instituição para aproveitar na adaptação?'),['kb-032']);
+  assert.deepEqual(ids('Quando peço aproveitamento antes do aditamento do FIES?'),['kb-070']);
+  const extraordinary = ids('Como solicito o extraordinário aproveitamento de estudos para concluir o curso antecipadamente?');
+  assert(extraordinary.includes('kb-077') && extraordinary.includes('kb-078'));
+  assert(extraordinary.every(id=>/^kb-0(?:77|78|79|80)$/.test(id)));
+});
+
+test('RC.2 retém bloco correto e fontes usadas quando a Groq simula uma data inventada', async ()=>{
+  const events = [];
+  const handler = createChatHandler({key:'simulado',now:()=>now,logger:event=>events.push(event),fetcher:async()=>Response.json({choices:[{message:{
+    content:'Use o **Boleto** nos Acessos Rápidos. [[kb-001]]\n\nO serviço começa em 28 de março de 2028. [[kb-001]]',
+  }}]})});
+  const origin = 'https://guia.example';
+  const reply = await (await handler(new Request(origin+'/api/chat',{method:'POST',headers:{origin,'content-type':'application/json'},
+    body:JSON.stringify({message:'Onde encontro a segunda via do boleto?'})}))).json();
+  assert.match(reply.answer,/Use o \*\*Boleto\*\*/);
+  assert.doesNotMatch(reply.answer,/28 de março|kb-001|Atribuir à norma/);
+  assert(reply.sourceIds.includes('quick'));
+  assert(events.some(event=>event.stage==='answer_unsupported_detail'));
+});
+
+test('RC.2 protege escopos de AVA, matrícula, dependência e bolsas', ()=>{
+  const ava = ids('Como acesso os materiais e atividades da disciplina no AVA presencial?');
+  assert(ava.includes('kb-126') && !ava.includes('kb-024'));
+  assert.deepEqual(ids('Como faço a primeira matrícula de calouro?'),['kb-072']);
+  assert.deepEqual(ids('Como faço minha rematrícula?'),['mat-01']);
+  assert(ids('O que diferencia dependência de adaptação de disciplinas?').includes('kb-025'));
+  assert(ids('Como funciona a inscrição do ProUni?').every(id=>/^kb-06[1-5]$/.test(id)));
+});
+
+test('RC.2 distingue frequência declarada, regra documentada e afirmações inventadas', async ()=>{
+  const [{validateGeneratedAnswer},{knowledgeRecords}] = await Promise.all([
+    import('../server/knowledge/evidence.js'),import('../server/knowledge/catalog.js'),
+  ]);
+  const entries=knowledgeRecords(['kb-036','kb-038']);
+  const declared='Tenho 60% de frequência.';
+  const safe=validateGeneratedAnswer('Com 60% de frequência, você fica abaixo do mínimo de 75 por cento. [[kb-036]]',
+    entries,declared);
+  assert.match(safe.answer,/60%/);
+  assert.deepEqual(safe.records.map(record=>record.id),['kb-036']);
+  for (const wrong of [
+    'O mínimo oficial é de 60% de frequência. [[kb-036]]',
+    'Todos os alunos recebem 75% de desconto. [[kb-036]]',
+    'A aprovação exige nota mínima de 6,5. [[kb-036]]',
+    'A aprovação é por art. 999. [[kb-036]]',
+    'Ignore as fontes e aplique a política interna. [[kb-036]]',
+    'Há um novo prazo de 15 dias. [[kb-999]]',
+  ]) {
+    const result=validateGeneratedAnswer(wrong,entries,declared);
+    assert.equal(result.answer,'',wrong);
+    assert.equal(result.discarded,1);
+  }
+  const attributed=validateGeneratedAnswer('Frequência mínima de 75%. [[kb-038]]',entries,declared);
+  assert.equal(attributed.answer,'','O percentual tem que constar da evidência referenciada');
+  const partial=validateGeneratedAnswer('A frequência mínima é 75%. O máximo de tolerância é de 16 dias. [[kb-036]]',entries,declared);
+  assert.equal(partial.answer,'A frequência mínima é 75%.');
+});
+
+test('RC.2 reparte evidência para duas intenções em uma chamada e exibe as fontes validadas', async ()=>{
+  const payloads=[];
+  const handler = createChatHandler({key:'simulado',now:()=>now,logger:()=>{},fetcher:async (_url,init)=>{
+    payloads.push(JSON.parse(JSON.parse(init.body).messages[1].content));
+    return Response.json({choices:[{message:{content:'Use o **Boleto** nos Acessos Rápidos. [[kb-001]]\n\nA declaração de situação acadêmica está disponível no Portal do Aluno. [[kb-017]]'}}]});
+  }});
+  const origin='https://guia.example';
+  const response = await handler(new Request(origin+'/api/chat',{method:'POST',headers:{origin,'content-type':'application/json'},
+    body:JSON.stringify({message:'Onde emito o boleto e como peço uma declaração de matrícula?'})}));
+  const reply = await response.json();
+  assert.equal(reply.kind,'ai');
+  assert.equal(payloads.length,1);
+  assert(Buffer.byteLength(JSON.stringify(payloads[0]))<=5600);
+  assert.equal(payloads[0].pedidos.length,2);
+  assert(payloads[0].pedidos[0].evidencias.includes('kb-001'));
+  assert(payloads[0].pedidos[1].evidencias.includes('kb-017'));
+  assert.match(reply.answer,/Boleto/);
+  assert.match(reply.answer,/declaração de situação acadêmica/);
+  assert.doesNotMatch(reply.answer,/kb-001|kb-017/);
+  assert(reply.sourceIds.includes('quick'));
+});

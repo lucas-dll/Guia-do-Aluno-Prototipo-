@@ -85,6 +85,19 @@ function eventOf(q) {
   return events.find(([,pattern])=>pattern.test(q))?.[0];
 }
 
+const eventSubjects = {
+  substitute:'avaliação substitutiva',assessment:'avaliação',review:'revisão de notas',
+  retification:'retificação de nota',readmission:'readmissão',credit:'aproveitamento de estudos',
+  activities:'atividades complementares',enrollment:'matrícula',
+  adaptation:'adaptação ou dependência',dependencyCancel:'cancelamento de dependência',
+};
+
+export function calendarSubject(value) {
+  const q = normalize(value);
+  if (/\b(?:fies|prouni|calendario do ava|ava|boleto|declaracao)\b/.test(q)) return null;
+  return eventSubjects[eventOf(q)] ?? null;
+}
+
 function audienceOf(q) {
   return {
     group:q.match(/\b(calour[oa]s?|veteran[oa]s?|ingressantes?)\b/)?.[0]?.match(/^veteran/) ? 'veterano' :

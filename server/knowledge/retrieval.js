@@ -1,6 +1,6 @@
 import {questions} from '../../src/data/knowledge.js';
 import {normalize, searchQuestions} from '../../src/utils/searchQuestions.js';
-import {knowledge} from './catalog.js';
+import {knowledge, knowledgeRecords} from './catalog.js';
 
 const ignored = new Set(('a o as os e de da do das dos em no na nos nas um uma ao aos eu ja meu minha meus minhas ' +
   'ele ela esse essa deste este esta isso isto aquilo entao qual quais onde como quando que quem se para por com ' +
@@ -42,6 +42,10 @@ function indexed(record) {
 }
 
 const general = knowledge.records.filter(record=>record.category !== 'calendario').map(indexed);
+const termFrequency = new Map();
+for (const {titles,keys} of general) {
+  for (const term of new Set([...titles,...keys])) termFrequency.set(term,(termFrequency.get(term) ?? 0)+1);
+}
 const specializations = new Set(knowledge.records.flatMap(record=>tokens(record.scope)));
 const legacy = questions.filter(item=>knowledge.legacyCrosswalk.items[item.id].length === 0).map(item=>indexed({
   ...item,title:item.question,content:[item.summary,...item.steps,...item.cautions].join(' '),
@@ -85,13 +89,17 @@ const canInherit = value => isFollowUp(value) && tokens(value).every(word=>follo
 function rank(query, index, scope) {
   const queryParts = tokens(query).filter(word=>!['presencial','ead','semipresencial','medicina',scope.campus].includes(word));
   const phraseText = queryParts.join(' ');
-  return index.filter(entry=>compatibleScope(entry.record,scope)).map(entry=>{
+  const topics = normalize(query);
+  return index.filter(({record})=>compatibleScope(record,scope) &&
+    (record.category !== 'fies' || /\b(?:fies|aditamento|financiamento)\b/.test(topics)) &&
+    (record.category !== 'prouni' || /\b(?:prouni|pro uni|bolsas?)\b/.test(topics))).map(entry=>{
     let evidence = 0;
     let exact = 0;
     let score = 0;
     for (const word of queryParts) {
       if (entry.titles.has(word) || entry.keys.has(word)) {
-        score += entry.titles.has(word) ? 7 : 5;
+        const common = (termFrequency.get(word) ?? 0) >= 7;
+        score += (entry.titles.has(word) ? 7 : 5) - (common ? 2 : 0);
         evidence++;
         exact++;
       } else if ([...entry.titles,...entry.keys].some(known=>oneEdit(word,known))) {
@@ -110,6 +118,62 @@ function rank(query, index, scope) {
     .sort((a,b)=>b.score-a.score || a.record.id.localeCompare(b.record.id));
 }
 
+export function studyCreditScope(value) {
+  const q = normalize(value);
+  const credit = /\b(?:aproveit\w*|equivalenc\w*)\b/.test(q) ||
+    (/\b(?:dispensar|dispensa|validar|validacao)\b/.test(q) && /\b(?:disciplinas?|cadeiras?|creditos)\b/.test(q));
+  if (/\b(?:notorio saber|aproveitamento extraordinario|extraordinario aproveitamento|abreviacao do curso|conclu\w* .*antecipad\w*)\b/.test(q)) return 'extraordinary';
+  if (!credit) return null;
+  const financing = /\b(?:fies|aditamento)\b/.test(q) &&
+    !/\b(?:sem fies|nao (?:tenho|uso|utilizo|possuo) (?:o )?fies)\b/.test(q);
+  if (financing) return 'fies';
+  if (/\bdisciplinas? isoladas?\b/.test(q) &&
+    (!/\b(?:ja cursei|ja fiz|aprovad[ao]s?|transferid\w*)\b/.test(q) || /\b(?:pretendo|posso cursar|quero cursar|autorizacao previa)\b/.test(q))) return 'isolated';
+  if (/\b(?:aproveitamento de estudos|disciplinas?|cadeiras?|equivalenc\w*|curriculos?|transferid\w*|transferencia|creditos)\b/.test(q)) return 'ordinary';
+  return null;
+}
+
+export function noteProcedures(value) {
+  const q = normalize(value);
+  const correction = /\bretific\w*\b|\bnota\b.{0,55}\b(?:diferente|divergente|digitada errada|lancada errada)\b/.test(q);
+  const review = /\brevis\w*\b|\b(?:questao|questoes|correcao)\b.{0,70}\b(?:injust\w*|errad\w*|discord\w*)\b|\bdiscord\w*\b.{0,55}\bcorrecao\b/.test(q);
+  return {correction,review};
+}
+
+function scopedRecords(message,scope) {
+  const q = normalize(message);
+  const credit = studyCreditScope(message);
+  const creditIds = {
+    ordinary:['kb-030','kb-031'],
+    isolated:['kb-032'],
+    fies:['kb-070'],
+    extraordinary:['kb-077','kb-078',/\b(?:banca|aprovacao|reprovado)\b/.test(q) ? 'kb-080' : 'kb-079'],
+  };
+  if (credit) return knowledgeRecords(creditIds[credit]).filter(record=>compatibleScope(record,scope));
+  const {correction,review} = noteProcedures(q);
+  if (correction && review && /\b(?:notas?|prova|questoes?|retific\w*)\b/.test(q)) {
+    const ids = scope.modality === 'ead' ? ['kb-046'] : ['kb-038','kb-040'];
+    return knowledgeRecords(ids).filter(record=>compatibleScope(record,scope));
+  }
+  if (/\b(?:atividades complementares|horas complementares)\b/.test(q)) {
+    const ids = /\b(?:regist\w*|lanc\w*|anex\w*|envi\w*|solicit\w*)\b/.test(q) ? ['kb-024','kb-022'] :
+      ['kb-022','kb-023','kb-024'];
+    return knowledgeRecords(ids);
+  }
+  if (/\b(?:ava|moodle|ambiente virtual)\b/.test(q)) {
+    const ids = /\b(?:senha|recuper\w*|esquec\w*)\b/.test(q) ? ['kb-075','kb-128'] :
+      /\b(?:atividades?|materiais|tarefas|disciplinas?)\b/.test(q) ? ['kb-126','kb-075'] : ['kb-075','kb-076'];
+    return knowledgeRecords(ids).filter(record=>compatibleScope(record,scope));
+  }
+  if (/\bdeclaracao\b.{0,30}\b(?:matricul\w*|vinculo|situacao academica)\b/.test(q)) return knowledgeRecords(['kb-017']);
+  if (/\brematricula\b/.test(q) && !/\b(?:faltas|ausente|retencao|ascensao|dependencia)\b/.test(q)) {
+    const id = /\b(?:problema|erro|bloquead\w*|pendencia|nao consegui|nao (?:foi )?conclu\w*)\b/.test(q) ? 'mat-02' : 'mat-01';
+    return [legacy.find(entry=>entry.record.id===id).record];
+  }
+  if (/\bmatricula\b/.test(q) && /\b(?:calour\w*|ingress\w*|primeira matricula)\b/.test(q)) return knowledgeRecords(['kb-072']);
+  return null;
+}
+
 function relevantHistory(records, history) {
   if (!records.length) return [];
   const keys = new Set(records.map(record=>record.id));
@@ -117,7 +181,8 @@ function relevantHistory(records, history) {
   for (let i = history.length - 2; i >= 0; i -= 2) {
     const turn = history[i];
     const index = records[0].id.startsWith('kb-') ? general : legacy;
-    const best = rank(turn.content,index,scopeOf(turn.content))[0]?.record;
+    const scope = scopeOf(turn.content);
+    const best = (scopedRecords(turn.content,scope) ?? [rank(turn.content,index,scope)[0]?.record])[0];
     if (best && !keys.has(best.id)) break;
     if (!best && !canInherit(turn.content)) break;
     recent.unshift(turn,history[i+1]);
@@ -131,6 +196,8 @@ export function retrieveKnowledge(message, history = []) {
   if (/\b(?:regimento de 2000|ceupi|prouni de 2024|manual (?:do aluno )?prouni (?:de )?2024)\b/.test(normalize(message))) {
     return {records:[],shortcuts,history:[]};
   }
+  const direct = scopedRecords(message,scope);
+  if (direct) return {records:direct,shortcuts,history:relevantHistory(direct,history)};
   let ranked = rank(message,general,scope);
   let legacyRanked = rank(message,legacy,scope);
   if (!ranked.length && !legacyRanked.length && canInherit(message)) {
@@ -140,6 +207,8 @@ export function retrieveKnowledge(message, history = []) {
       if (scope.modality) inherited.modality = scope.modality;
       if (scope.medicine) inherited.medicine = true;
       if (scope.campus) inherited.campus = scope.campus;
+      const scoped = scopedRecords(turn.content,inherited);
+      if (scoped) return {records:scoped,shortcuts,history:relevantHistory(scoped,history)};
       ranked = rank(turn.content,general,inherited);
       legacyRanked = rank(turn.content,legacy,inherited);
       if (ranked.length || legacyRanked.length || !canInherit(turn.content)) break;
