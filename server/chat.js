@@ -308,7 +308,7 @@ export function createChatHandler({key, fetcher = fetch, timeout = CHAT_TIMEOUT_
     const modelValid = validModel(model);
     const log = (stage, details) => logger({trace,stage,provider:'groq',model:modelValid ? model : null,...details});
     log('config',{keyAvailable:Boolean(token),production,modelValid});
-    if (production || !token || !modelValid) return failed(503,'unavailable');
+    if (!token || !modelValid) return failed(503,'unavailable');
 
     const time = now();
     if (time >= resetAt) {

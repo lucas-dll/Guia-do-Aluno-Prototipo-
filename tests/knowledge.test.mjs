@@ -202,3 +202,16 @@ test('RC.2 reparte evidência para duas intenções em uma chamada e exibe as fo
   assert.doesNotMatch(reply.answer,/kb-001|kb-017/);
   assert(reply.sourceIds.includes('quick'));
 });
+
+test('RE descarta a expansão incorreta de CPSA em uma resposta generativa', async ()=>{
+  const handle=createChatHandler({key:'simulado',now:()=>now,logger:()=>{},fetcher:async()=>Response.json({
+    choices:[{message:{content:'CPSA significa Central de Atendimento ao Aluno. [[kb-071]]'}}],
+  })});
+  const origin='https://guia.example';
+  const response=await handle(new Request(origin+'/api/chat',{method:'POST',
+    headers:{origin,'content-type':'application/json'},body:JSON.stringify({message:'Como funciona o FIES?'})}));
+  const result=await response.json();
+  assert.equal(result.kind,'guidance');
+  assert.doesNotMatch(result.answer,/Central de Atendimento ao Aluno/);
+  assert(result.sourceRefs.some(ref=>ref.id==='kb:mec_fies'));
+});

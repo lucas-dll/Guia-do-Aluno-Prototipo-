@@ -82,6 +82,7 @@ function hasUnsupportedDetail(text,records,declared) {
     if (claims(sentence).some(claim=>!allowed.some(fact=>fact.key===claim.key &&
       (!claim.type || fact.type===claim.type)) && !refersToStudent(sentence,claim,declared))) return true;
     const q = normalize(sentence);
+    if (/\bcpsa (?:e |significa |sigla (?:para|de) )?a? ?central de atendimento\b|\bcentral de atendimento(?: (?:ao|do) aluno)? cpsa\b/.test(q)) return true;
     const highImpact = q.match(highImpactPhrase)?.[0];
     return Boolean(highImpact && !sourceText.includes(highImpact) &&
       !/\bnao (?:encontrei|ha|posso confirmar|confirmei|e garantido)\b/.test(q));

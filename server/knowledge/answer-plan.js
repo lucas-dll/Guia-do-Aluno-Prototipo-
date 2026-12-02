@@ -4,6 +4,7 @@ import {groundedIntent, groundedReply, isCreditDenialFollowUp} from './grounded.
 import {gradeRequest} from './grades.js';
 import {calendarSubject} from './calendar.js';
 import {scopeOf, studyCreditScope} from './retrieval.js';
+import {serviceContext} from './service-context.js';
 
 const nextQuestion = /^(?:e (?:tambem |ainda )?|alem disso )?(?:quando|ate quando|como|onde|quanto|qual|quais|posso|o que|que nota|em que dia|existe)\b|^(?:caso|se)\b.{0,100}\b(?:posso|poderei|pode|consigo|devo)\b/;
 const currentQuestion = /\?|(?:^|\s)(?:como|onde|qual|quais|quanto|posso|quando|o que devo)\b/i;
@@ -61,6 +62,18 @@ export function planAnswer(message,history,previous,clock) {
       if (grounding==='progression' && active.some(task=>task.intent==='grades')) continued = true;
       if (creditFollowUp) continued = true;
       continue;
+    }
+
+    const service = serviceContext(part,[...next.values(),...active],history);
+    if (service) {
+      next.set(service.state.intent,service.state);
+      const continuesService = active.some(task=>task.intent===service.state.intent);
+      const groupedDocument = parts.length > 1 && service.state.intent === 'documents' && !continuesService;
+      if (service.local && !groupedDocument) {
+        units.push({part,topic:service.state.intent,local:service.local});
+        if (continuesService) continued = true;
+        continue;
+      }
     }
 
     const subject = index > 0 && implicitTime.test(normalize(part)) ? calendarSubject(parts[index-1]) : null;

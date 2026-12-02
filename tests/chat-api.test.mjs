@@ -299,3 +299,28 @@ test('Identifica corpo inválido e erro em HTTP 200 sem repetir a chamada', asyn
     assert.doesNotMatch(JSON.stringify(records),/mensagem privada|texto não JSON/);
   }
 });
+
+test('RE habilita produção com chave do servidor e mantém validação e limite local', async ()=>{
+  const create = await load();
+  const previous = process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV = 'production';
+  try {
+    let calls = 0;
+    const events = [];
+    const handle = create({key:'fixture-secret',logger:event=>events.push(event),fetcher:async ()=>{
+      calls++;
+      return Response.json({choices:[{message:{content:'Você encontra a segunda via na opção Boleto. [[kb-001]]'}}]});
+    }});
+    assert.equal((await handle(send({message:'a'.repeat(901)}))).status,400);
+    for(let i=0;i<5;i++) assert.equal((await (await handle(send(question))).json()).kind,'ai');
+    const blocked=await handle(send(question));
+    assert.equal(blocked.status,429);
+    assert(Number(blocked.headers.get('retry-after'))>0);
+    assert.equal(calls,5);
+    assert(events.some(event=>event.production && event.keyAvailable));
+    assert.doesNotMatch(JSON.stringify(events),/fixture-secret|Onde obtenho/);
+  } finally {
+    if(previous===undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV=previous;
+  }
+});

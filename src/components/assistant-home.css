@@ -114,8 +114,8 @@
   .rc-quick-grid { grid-template-columns:1fr; gap:0; }
   .rc-quick-grid .rc-quick-link { padding-block:5px; }
   .rc-pocket { display:none; }
-  .rc-mobile-footer { display:flex; align-items:flex-start; text-align:left; gap:3px; padding:7px 0 10px; }
-  .rc-ai .ai-composer { position:sticky; inset-block-end:0; order:3; padding:6px 0 max(7px,env(safe-area-inset-bottom)); }
+  .rc-mobile-footer { display:flex; align-items:flex-start; text-align:left; gap:3px; padding:7px 0 max(12px,calc(10px + env(safe-area-inset-bottom))); }
+  .rc-ai .ai-composer { padding:6px 0 7px; }
   .rc-ai[data-active="true"] .ai-composer { padding-block-end:max(7px,env(safe-area-inset-bottom)); }
   .rc-ai .ai-composer textarea { min-height:44px; max-height:90px; padding:6px; resize:none; }
   .rc-ai .ai-composer-row { padding:6px; border-radius:13px; }

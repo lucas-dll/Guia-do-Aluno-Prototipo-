@@ -452,3 +452,42 @@ test('RC.2 mantém o tipo de aproveitamento ao perguntar depois sobre negativa',
   assert.doesNotMatch(denial.answer,/10 dias|optativa|5%|\bFIES\b/);
   assert(denial.sourceRefs.every(ref=>ref.id==='kb:faq'));
 });
+
+test('RE preserva o documento e diferencia gratuidade, cobranças e mudança de assunto', async ()=>{
+  const ask = conversation();
+  assert.match((await ask('Preciso solicitar meu histórico acadêmico. Como faço isso?')).answer,/Relatórios.*via gratuita/s);
+  const extra = await ask('E se eu já tiver solicitado um neste semestre?');
+  assert.match(extra.answer,/histórico.*pode ser cobrada/s);
+  assert(extra.continuation && extra.sourceRefs.some(ref=>ref.id==='kb:faq'));
+  await ask('Como peço uma declaração de matrícula?');
+  const declaration = await ask('E se eu precisar de outra via?');
+  assert.match(declaration.answer,/declaração.*pode ser cobrada/s);
+  assert.doesNotMatch(declaration.answer,/histórico|uma via gratuita por semestre/);
+  const changed = await ask('E onde fica o AVA?');
+  assert.match(changed.answer,/modalidade/i);
+  assert.doesNotMatch(changed.answer,/declaração/);
+  const reset = conversation({fetcher:async()=>Response.json({choices:[{message:{content:'Qual documento ou serviço você quer emitir novamente?'}}]})});
+  assert.doesNotMatch((await reset('E se eu precisar de outra via?')).answer,/declaração|histórico/);
+});
+
+test('RE mantém FIES no atendimento, com CPSA correta, e troca para o calendário', async ()=>{
+  const ask = conversation();
+  const contract = await ask('Onde consulto a situação do meu contrato do FIES?');
+  assert.match(contract.answer,/Comissão Permanente de Supervisão e Acompanhamento/);
+  assert.match(contract.answer,/agente financeiro/);
+  const queue = await ask('E se a Central estiver cheia?');
+  assert.match(queue.answer,/lotação/);
+  assert.match(queue.answer,/agente financeiro/);
+  assert(queue.sourceRefs.length && queue.sourceRefs.every(ref=>!ref.id.includes('cepe')));
+  const next = await ask('Qual a data da substitutiva de 2027.2?');
+  assert.match(next.answer,/dezembro de 2027/);
+  assert.doesNotMatch(next.answer,/FIES|CPSA/);
+});
+
+test('RE não transfere gratuidade de outros documentos à certidão', async ()=>{
+  const ask=conversation();
+  await ask('Como emito uma certidão específica?');
+  const extra=await ask('E se eu precisar emitir outra?');
+  assert.match(extra.answer,/certidão.*não confirma/is);
+  assert.doesNotMatch(extra.answer,/gratuita/);
+});
