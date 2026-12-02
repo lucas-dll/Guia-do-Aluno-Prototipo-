@@ -45,6 +45,7 @@ test('Navegação, AVA e programas com links diretos',async()=>{
 test('Chatbot: categorias, 35 respostas, feedback e sessão ao minimizar',async()=>{
  const {w,d,close}=await boot();try {
   d.querySelector('.chat-launcher').click();await tick();
+  button(d,'Orientações guiadas').click();await tick();
   for(const c of categories){
    button(d,c.name).click();await tick();
    assert.equal(d.querySelectorAll('.chat-category-step .chat-options button').length,questions.filter(q=>q.categoryId===c.id).length);
@@ -83,6 +84,7 @@ test('Quiosque: sem links externos, aviso, cancelamento e limpeza completa',asyn
 test('Pesquisa clicável, atalho de aba, nenhum resultado e feedback positivo opcional',async()=>{
  const {w,d,close}=await boot('?mode=test');try{
   d.querySelector('.chat-launcher').click();await tick();
+  button(d,'Orientações guiadas').click();await tick();
   const type=async value=>{const input=d.querySelector('#chat-search');Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new w.Event('input',{bubbles:true}));await tick();};
   await type('checkpoint');assert.match(d.querySelector('[aria-label="Resultados da pesquisa"]').textContent,/nota/);
   button(d.querySelector('[aria-label="Resultados da pesquisa"]'),questions.find(q=>q.id==='not-01').question).click();await tick();assert.equal(w.location.hash,'#chat/not-01');
@@ -122,7 +124,8 @@ test('Escolher pergunta preserva a aba e limita a rolagem ao chat',async()=>{
   const main=d.querySelector('main');
   const openQuestion=main.querySelector('details[open]');
   d.querySelector('.chat-launcher').click();await tick();
-  const chatScroll=d.querySelector('.chat-scroll');
+  button(d,'Orientações guiadas').click();await tick();
+  const chatScroll=d.querySelector('#assistant > .chat-scroll');
   Object.defineProperty(w.HTMLElement.prototype,'offsetTop',{
     configurable:true,
     get(){return this.matches('.chat-entry > .user-message') ? 370 : 0;},
@@ -168,6 +171,9 @@ test('A tela inicial oferece os quatro atalhos e reabre o mesmo assistente', asy
     card.click();
     await tick();
     assert.equal(assistant.dataset.open, 'true');
+    assert(!d.querySelector('.ai-chat').hidden);
+    button(d,'Orientações guiadas').click();
+    await tick();
     assert.equal(d.querySelectorAll('.chat-category-button').length, 6);
     assert(d.querySelector('#chat-search'));
     button(d, 'Financeiro').click();
@@ -246,4 +252,59 @@ test('A transição roda apenas ao trocar de aba e respeita movimento reduzido',
     await tick();
     assert.equal(animations.length, 1);
   } finally { close(); }
+});
+
+test('IA envia por Enter, impede duplicação, mantém contexto e oferece contingência', async () => {
+  const {w,d,close} = await boot();
+  try {
+    const sent = [];
+    let complete;
+    w.fetch = (url, options) => {
+      sent.push({url, ...JSON.parse(options.body)});
+      return new Promise(resolve => {complete = resolve;});
+    };
+    const answer = (data, ok = true) => complete({ok, json: async () => data});
+    const draft = d.querySelector('textarea[placeholder="Digite sua dúvida..."]');
+    const setDraft = async value => {
+      Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value').set.call(draft,value);
+      draft.dispatchEvent(new w.Event('input',{bubbles:true}));
+      await tick();
+    };
+    const enter = () => draft.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    d.querySelector('.chat-launcher').click();
+    await tick();
+    assert(!d.querySelector('.ai-chat').hidden);
+    await setDraft('Onde encontro a segunda via do boleto?');
+    enter();
+    enter();
+    await tick();
+    assert.equal(sent.length,1);
+    assert.equal(sent[0].url,'/api/chat');
+    assert(d.querySelector('.ai-processing'));
+    answer({kind:'ai',answer:'Use a opção Boleto.',sourceIds:['quick']});
+    await tick();
+    assert.match(d.querySelector('.ai-chat').textContent,/Use a opção Boleto/);
+    await setDraft('E se já paguei?');
+    enter();
+    await tick();
+    assert.deepEqual(sent[1].history.map(turn=>turn.role),['user','assistant']);
+    answer({error:'rate_limit'},false);
+    await tick();
+    assert.match(d.querySelector('.ai-chat').textContent,/limite de consultas/);
+    button(d,'Tentar novamente').click();
+    await tick();
+    assert.deepEqual(sent[2],sent[1]);
+    answer({error:'unavailable'},false);
+    await tick();
+    button(d,'Ver orientações guiadas').click();
+    await tick();
+    assert(d.querySelector('.ai-chat').hidden);
+    assert(!d.querySelector('.chat-discovery').closest('[hidden]'));
+    button(d,'Conversar com IA').click();
+    await tick();
+    assert.match(d.querySelector('.ai-chat').textContent,/Use a opção Boleto/);
+    button(d,'Reiniciar atendimento').click();
+    await tick();
+    assert.equal(d.querySelectorAll('.ai-chat .chat-entry').length,0);
+  } finally {close();}
 });

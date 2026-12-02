@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import AiChat from './AiChat.jsx';
 import { categories, questions } from '../data/knowledge.js';
 import { searchQuestions } from '../utils/searchQuestions.js';
 import { ContextualQRCode, GuideContext, OfficialLink, ResolutionFeedback, Sources } from './Shared.jsx';
@@ -42,6 +43,8 @@ function CategoryPrompt({name}) {
 const discovery = {kind:'discovery'};
 
 export default function Chatbot({route, navigate, ref}) {
+  const [mode, setMode] = useState(route.page === 'chat' ? 'guided' : 'ai');
+  const [aiSession, setAiSession] = useState(0);
   const [open, setOpen] = useState(route.page === 'chat');
   const [turns, setTurns] = useState([]);
   const [step, setStep] = useState(discovery);
@@ -53,6 +56,7 @@ export default function Chatbot({route, navigate, ref}) {
   const scroll = useRef(null);
   const activeMessage = useRef(null);
   const {kiosk} = useContext(GuideContext);
+  const ai = !kiosk && mode === 'ai';
 
   function showAnswer(id, origin) {
     const previous = origin ?? discovery;
@@ -71,6 +75,7 @@ export default function Chatbot({route, navigate, ref}) {
   useLayoutEffect(() => {
     if (route.page !== 'chat') return;
     setOpen(true);
+    setMode('guided');
     if (!route.section) {
       setStep(discovery);
       return;
@@ -98,6 +103,7 @@ export default function Chatbot({route, navigate, ref}) {
   }
 
   function restart() {
+    setAiSession(current => current + 1);
     setTurns([]);
     startDiscovery();
     if (route.page === 'chat') navigate('chat');
@@ -123,7 +129,7 @@ export default function Chatbot({route, navigate, ref}) {
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!scroll.current || !open) return;
+    if (ai || !scroll.current || !open) return;
     const container = scroll.current;
     const message = activeMessage.current;
     let offset = 0;
@@ -132,7 +138,7 @@ export default function Chatbot({route, navigate, ref}) {
     }
     container.scrollTop = Math.max(0, offset - 12);
     (message ?? title.current)?.focus({preventScroll:true});
-  }, [step]);
+  }, [step, ai]);
 
   useEffect(()=>{
     const viewport=window.visualViewport;
@@ -148,8 +154,14 @@ export default function Chatbot({route, navigate, ref}) {
     <button ref={launcher} className="chat-launcher" aria-label="Abrir Assistente CEUMA" aria-expanded={open} aria-controls="assistant" onClick={event=>{opener.current=event.currentTarget;setOpen(true);}}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg><span>Precisa de ajuda?</span></button>
     <section inert={!open} aria-hidden={!open} id="assistant" className="chat-window" role="dialog" aria-labelledby="assistant-title" data-open={open} style={viewportSize?{'--chat-viewport-height':`${viewportSize.height}px`,'--chat-viewport-bottom':`${viewportSize.bottom}px`}:undefined}>
       <header className="chat-header"><div><h2 id="assistant-title" tabIndex={-1} ref={title}>Assistente CEUMA</h2><p>Guia do Aluno · Grupo M16</p></div><div className="chat-controls"><button aria-label="Minimizar assistente" onClick={close}>−</button><button aria-label="Fechar assistente" onClick={close}>×</button></div></header>
-      <div className="chat-toolbar">{step.kind !== 'discovery' && <button onClick={goBack}>Voltar à etapa anterior</button>}<button onClick={restart}>Reiniciar atendimento</button></div>
-      <div className="chat-scroll" ref={scroll}>
+      <div className="chat-toolbar">
+        {!ai && step.kind !== 'discovery' && <button onClick={goBack}>Voltar à etapa anterior</button>}
+        <button onClick={restart}>Reiniciar atendimento</button>
+        {!kiosk && <button onClick={() => setMode(ai ? 'guided' : 'ai')}>{ai ? 'Orientações guiadas' : 'Conversar com IA'}</button>}
+      </div>
+      {!kiosk && <AiChat key={aiSession} visible={open && ai} onGuided={() => setMode('guided')}
+        navigate={path => {navigate(path);close();}}/>}
+      <div className="chat-scroll" ref={scroll} hidden={ai}>
         <p className="sr-only" aria-live="polite" aria-atomic="true">{activeAnswer?.summary}</p>
         <div className="chat-message assistant-message">
           <ChatSpeaker/>

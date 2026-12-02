@@ -1,0 +1,13 @@
+.ai-chat { display:flex; flex:1; flex-direction:column; min-height:0; }
+.ai-answer-text, .ai-user-text { white-space:pre-wrap; }
+.ai-sources { margin-top:14px; border-top:1px solid #c7d5de; padding-top:8px; font-size:.875rem; }
+.ai-sources .guide-action { display:flex; }
+.ai-processing span { display:inline-block; animation:ai-pulse 1s ease-in-out infinite alternate; }
+@keyframes ai-pulse { to { opacity:.35; transform:translateY(-2px); } }
+.ai-composer { flex-shrink:0; border-top:1px solid #c7d5de; padding:10px 12px; background:#fff; }
+.ai-composer p { margin:0 0 8px; font-size:.8125rem; line-height:1.35; color:#486574; }
+.ai-composer-row { display:flex; align-items:stretch; gap:8px; }
+.ai-composer textarea { min-width:0; flex:1; padding:8px 10px; resize:vertical; max-height:100px; border:1px solid #a7becb; border-radius:9px; font:inherit; color:#103e58; }
+.ai-composer textarea:focus-visible { outline:3px solid #b77900; outline-offset:2px; }
+.ai-composer button { min-width:44px; display:grid; place-items:center; background:#073d5b; color:#fff; }
+.ai-composer button:not(:disabled):hover { background:#125775; }

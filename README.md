@@ -1,4 +1,4 @@
-# Guia do Aluno CEUMA · V2.3 · Grupo M16
+# Guia do Aluno CEUMA · V3.0 Alpha · Grupo M16
 
 Protótipo acadêmico público de orientação, desenvolvido com React 19, JavaScript, Vite e CSS. Não constitui um canal oficial de atendimento da Universidade CEUMA.
 
@@ -26,6 +26,33 @@ npm run dev -- --host 0.0.0.0
 ```
 
 Use Node.js 20.19+ ou 22.12+. Abra o endereço **Local** mostrado pelo Vite. Deixe o terminal aberto e use `Ctrl+C` para encerrar. Os comandos npm precisam ser executados nesta pasta.
+
+## Assistente com IA no Preview
+
+O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao fluxo com seis categorias e 35 perguntas. Esse fluxo também continua disponível no quiosque e nos links contextuais. Se houver erro ou limite no serviço, o assistente oferece nova tentativa e acesso ao modo guiado. A chave fica exclusivamente na Vercel Function e a IA é desabilitada no ambiente Production por esta versão Alpha.
+
+O frontend envia a pergunta e até três pares recentes de mensagens para `POST /api/chat`. A função recupera até três orientações relevantes e usa `openrouter/free`, com teto de preço zero e até 420 tokens por resposta. As fontes clicáveis vêm da base institucional. Quando a base não dá contexto suficiente, o guia oferece encaminhamento sem gerar uma resposta de IA.
+
+### Testar a função localmente
+
+Instale as dependências do projeto, vincule a CLI do Vercel ao projeto existente e rode:
+
+```bash
+npm install
+npx vercel link
+npx vercel env pull .env.local --environment=preview --git-branch=feature/v3.0-ai
+npx vercel dev
+```
+
+Se já houver um `.env.local`, preserve seus ajustes locais antes de baixar valores. A CLI pode exigir acesso ao projeto. Variáveis sensíveis podem ser ocultadas no download. Se a chave já estiver configurada como sensível, teste no deployment **Preview** ou use localmente uma credencial de teste autorizada, guardada somente em `.env.local`. Use o nome `OPENROUTER_API_KEY`, sem prefixo `VITE_`. Nunca copie a chave para o GitHub, console ou chat. O comando `npm run dev` sozinho não executa a função.
+
+No Preview da branch `feature/v3.0-ai`, abra o assistente, pergunte **“Onde encontro a segunda via do boleto?”** e faça **“Quais dados devo conferir antes de pagar?”** como complemento. Confira a identificação **Assistente CEUMA · IA**, a fonte e o modo guiado. Veja a [documentação do Vercel Dev](https://vercel.com/docs/cli/dev) e o [router de modelos gratuitos do OpenRouter](https://openrouter.ai/docs/guides/routing/routers/free-router).
+
+### Privacidade e limites da demonstração
+
+A aplicação guarda a conversa apenas em memória e não registra mensagens completas em logs. A pergunta e o contexto recente são enviados ao serviço de IA quando há material relevante. Evite enviar CPF, matrícula, senhas e outros dados pessoais. A função bloqueia alguns formatos de dados pessoais evidentes, mas não consegue detectar todos. O OpenRouter e os provedores aplicam suas próprias políticas. A integração solicita provedores que não coletem dados.
+
+O endpoint aceita JSON de mesma origem, até 32 KiB por requisição e 900 caracteres na pergunta. O timeout do provedor é de 12 segundos. O limite em memória é de 6 requisições por origem de rede identificada por minuto, em até 60 requisições totais por minuto e 4 simultâneas **por instância**. Clientes sem identificação compartilham uma cota. Em ambiente serverless, novas instâncias e reinícios têm contadores próprios. Essa proteção de demonstração não substitui controle distribuído ou a proteção de acesso ao Preview. O serviço gratuito pode ficar indisponível ou limitar consultas. Nesses casos, use o modo guiado.
 
 ## QR Code e acesso pelo celular
 
