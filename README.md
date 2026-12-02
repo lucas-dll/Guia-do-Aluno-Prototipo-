@@ -29,9 +29,15 @@ Use Node.js 20.19+ ou 22.12+. Abra o endereço **Local** mostrado pelo Vite. Dei
 
 ## Assistente com IA no Preview
 
-O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao fluxo com seis categorias e 35 perguntas. Esse fluxo também continua disponível no quiosque e nos links contextuais. Se houver erro ou limite no serviço, o assistente oferece nova tentativa e acesso ao modo guiado. A chave fica exclusivamente na Vercel Function e a IA é desabilitada no ambiente Production por esta versão Alpha.
+O modo pessoal abre a conversa com IA. **Orientações guiadas** dá acesso ao fluxo com seis categorias e 35 perguntas. Esse fluxo também continua disponível no quiosque e nos links contextuais. Se houver erro ou limite no serviço, o assistente oferece nova tentativa e acesso ao modo guiado. A chave fica exclusivamente na Vercel Function e a IA é desabilitada no ambiente Production nesta Beta.
 
-O frontend envia a pergunta e até três pares recentes de mensagens para `POST /api/chat`. A função recupera até três orientações relevantes e consulta a Groq com o modelo `qwen/qwen3.8-27b` no plano gratuito, com até 1024 tokens por resposta. As fontes clicáveis vêm da base institucional. Quando a base não dá contexto suficiente, o guia oferece encaminhamento sem gerar uma resposta de IA.
+O frontend envia a pergunta e até três pares recentes de mensagens para `POST /api/chat`. Para consultas de calendário, o servidor responde com as datas estruturadas. Para as demais, a Groq recebe até três trechos relevantes e apenas o histórico pertinente, com limite de 5600 bytes no JSON de contexto. Quando faltam dados, o guia pede esclarecimento ou encaminha aos acessos institucionais.
+
+### Atualizar a base de conhecimento
+
+`server/knowledge/ceuma.json` contém a curadoria candidata, com 83 registros gerais e 105 eventos de 2026 e 2027. O arquivo fica no servidor. Ao atualizar, preserve os identificadores estáveis, os estados de verificação, as ressalvas, os localizadores de origem e a correspondência com as 35 orientações guiadas. A validação executada ao carregar a base e em `npm test` verifica referências, estados, datas e correspondências. Os testes de contagem documentam a edição atual e precisam acompanhar uma futura expansão.
+
+`retrieval.js` normaliza a pergunta, pondera títulos, palavras-chave e conteúdo, aceita sinônimos e erros simples e aplica o escopo dos registros. `calendar.js` resolve referências a partir da data em America/Fortaleza, consulta apenas os períodos pedidos e monta a resposta a partir das datas registradas. O backend escolhe links e localizadores de páginas e artigos. A curadoria e as versões exatas dos PDFs de calendário ainda aguardam confirmação institucional.
 
 ### Testar a função localmente
 
@@ -46,7 +52,7 @@ npx vercel dev
 
 Se já houver um `.env.local`, preserve seus ajustes locais antes de baixar valores. A CLI pode exigir acesso ao projeto. Variáveis sensíveis podem ser ocultadas no download. Se a chave já estiver configurada como sensível, teste no deployment **Preview** ou use localmente uma credencial de teste autorizada, guardada somente em `.env.local`. Use o nome `GROQ_API_KEY`, sem prefixo `VITE_`. Nunca copie a chave para o GitHub, console ou chat. O comando `npm run dev` sozinho não executa a função.
 
-No Preview da branch `feature/v3.0-ai`, abra o assistente, pergunte **“Onde encontro a segunda via do boleto?”** e faça **“Quais dados devo conferir antes de pagar?”** como complemento. Confira a identificação **Assistente CEUMA · IA**, a fonte e o modo guiado. Veja a [documentação do Vercel Dev](https://vercel.com/docs/cli/dev) e o [documentação do Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b).
+No Preview da branch `feature/v3.0-ai`, abra o assistente, pergunte **“Onde encontro a segunda via do boleto?”** e faça **“Quais dados devo conferir antes de pagar?”** como complemento. Confira a identificação **Assistente CEUMA · IA**, a fonte e o modo guiado. Pergunte também **“Quando é a substitutiva de 2026.2?”** e depois **“E a de 2027.2?”** para conferir a separação dos calendários. Veja a [documentação do Vercel Dev](https://vercel.com/docs/cli/dev) e a [documentação do Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b).
 
 ### Diagnosticar a Groq no Preview
 
@@ -58,7 +64,7 @@ Para validar estabilidade, teste no Preview autenticado cinco perguntas seguidas
 
 ### Privacidade e limites da demonstração
 
-A aplicação guarda a conversa apenas em memória e não registra mensagens completas em logs. A pergunta e o contexto recente são enviados ao serviço de IA quando há material relevante. Evite enviar CPF, matrícula, senhas e outros dados pessoais. A função bloqueia alguns formatos de dados pessoais evidentes, mas não consegue detectar todos. O administrador da organização deve habilitar **Zero Data Retention (ZDR)** em **Data Controls** no console da Groq e conferir se a configuração se aplica às chamadas de chat. A aplicação não configura nem verifica o ZDR. Consulte a [política de dados da Groq](https://console.groq.com/docs/your-data).
+A aplicação guarda a conversa apenas em memória e não registra mensagens completas em logs. Quando precisa gerar uma resposta, o servidor envia à Groq a pergunta, os trechos selecionados da base e o histórico recente pertinente. Consultas resolvidas pelo servidor, como datas de calendário, ficam fora dessa chamada. Evite enviar CPF, matrícula, senhas e outros dados pessoais. A função bloqueia alguns formatos de dados pessoais evidentes, mas não consegue detectar todos. O administrador da organização deve habilitar **Zero Data Retention (ZDR)** em **Data Controls** no console da Groq e conferir se a configuração se aplica às chamadas de chat. A aplicação não configura nem verifica o ZDR. Consulte a [política de dados da Groq](https://console.groq.com/docs/your-data).
 
 O endpoint aceita JSON de mesma origem, até 32 KiB por requisição e 900 caracteres na pergunta. O backend tem até 45 segundos para a consulta. O navegador aguarda até 55 segundos e a função do Vercel tem limite de 60 segundos. O limite em memória é de 6 requisições por origem de rede identificada por minuto, em até 60 requisições totais por minuto e 4 simultâneas **por instância**. Clientes sem identificação compartilham uma cota. Em ambiente serverless, novas instâncias e reinícios têm contadores próprios. Essa proteção de demonstração não substitui controle distribuído ou a proteção de acesso ao Preview. O serviço gratuito pode ficar indisponível ou limitar consultas. Nesses casos, use o modo guiado.
 
@@ -145,7 +151,7 @@ O componente já prevê seleção, ampliação/redução, rolagem nativa por toq
 
 O registro fica desligado por padrão. Para testes acadêmicos, abra o guia com `?mode=test` e ative a opção em **Feedback dos testes acadêmicos**, ao final da página. São salvos somente ID, categoria, modo, resposta sim/não e horário, limitados aos 500 últimos eventos deste navegador. A opção volta a desligada ao reiniciar a sessão. Use **Apagar registros locais** para remover os eventos.
 
-Nada é transmitido. Não armazenamos pesquisa, histórico completo, credenciais ou documentos. O histórico do assistente fica apenas na memória enquanto a sessão está aberta; não sobrevive a recarregar a página. Fechar ou minimizar preserva o atendimento e seus feedbacks em memória; Reiniciar atendimento o limpa.
+O feedback fica neste navegador. Na conversa com IA, a função transmite a pergunta, o histórico pertinente e os trechos recuperados à Groq quando precisa gerar uma resposta. O histórico da sessão fica em memória e se perde ao recarregar a página. Fechar ou minimizar preserva o atendimento durante a sessão. **Reiniciar atendimento** limpa a conversa.
 
 Esses dados não são métricas centralizadas, não agregam todos os dispositivos e não comprovam redução de filas. “Esclareceu” não significa pagamento, requerimento ou procedimento concluído.
 

@@ -10,10 +10,11 @@ export function ContextualQRCode({path='', always=false, className='', fallback}
   if (!always && !kiosk) return null;
   return <div className={`context-qr ${className}`}>{url ? <><QRCodeSVG value={url} size={184} level="M" marginSize={4} title="Continuar esta orientação no celular"/>{!always && <p>Escaneie para continuar {path ? 'esta orientação' : 'o guia'} no seu celular.</p>}{!kiosk && <a href={url}>Abrir link do guia</a>}</> : <p role="status">{fallback || 'QR Code pendente: configure o endereço público ou de rede do guia em VITE_GUIA_URL.'}</p>}</div>;
 }
-export function OfficialLink({id, children, primary=false}) {
+export function OfficialLink({id, source, children, primary=false}) {
   const {kiosk} = useContext(GuideContext);
-  const link = officialLinks[id];
+  const link = source ?? officialLinks[id];
   if (!link) return null;
+  if (!link.url) return <p className="guide-note">{children || link.label}</p>;
   if (kiosk) return <p className="guide-note">{children || link.label}: continue pelo QR Code desta orientação para acessar o serviço no seu dispositivo.</p>;
   return <a className={`guide-action${primary?' primary-action':''}`} href={link.url} target="_blank" rel="noopener noreferrer">{children || link.label} <span className="sr-only">(abre em outra aba)</span></a>;
 }

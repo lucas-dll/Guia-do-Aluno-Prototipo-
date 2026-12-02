@@ -16,9 +16,11 @@ function Answer({reply, navigate}) {
   return <article className="chat-message assistant-message">
     <span className="chat-speaker">Assistente CEUMA · {reply.kind === 'ai' ? 'IA' : 'Orientação do guia'}</span>
     <p className="ai-answer-text">{reply.answer}</p>
-    {!!reply.sourceIds?.length && <div className="ai-sources">
+    {!!(reply.sourceRefs?.length || reply.sourceIds?.length) && <div className="ai-sources">
       <strong>Fontes do guia</strong>
-      {reply.sourceIds.map(id => <OfficialLink key={id} id={id}/>)}
+      {reply.sourceRefs?.length
+        ? reply.sourceRefs.map(source => <OfficialLink key={source.id} source={source}/>)
+        : reply.sourceIds.map(id => <OfficialLink key={id} id={id}/>)}
     </div>}
     {!!reply.shortcuts?.length && <div className="chat-options">
       {reply.shortcuts.map(shortcut => <button key={shortcut.path} type="button" onClick={() => navigate(shortcut.path)}>{shortcut.title}</button>)}

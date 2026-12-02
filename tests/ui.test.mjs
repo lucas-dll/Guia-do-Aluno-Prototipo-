@@ -281,9 +281,16 @@ test('IA envia por Enter, impede duplicação, mantém contexto e oferece contin
     assert.equal(sent.length,1);
     assert.equal(sent[0].url,'/api/chat');
     assert(d.querySelector('.ai-processing'));
-    answer({kind:'ai',answer:'Use a opção Boleto.',sourceIds:['quick']});
+    answer({kind:'ai',answer:'Use a opção Boleto.',sourceIds:['quick'],sourceRefs:[
+      {id:'kb:quick',label:'Acessos Rápidos CEUMA · Atalho Boleto',url:'https://aluno.ceuma.br/'},
+      {id:'kb:paper',label:'Documento fornecido · p. 12',url:null},
+    ]});
     await tick();
     assert.match(d.querySelector('.ai-chat').textContent,/Use a opção Boleto/);
+    const sources = d.querySelector('.ai-chat .ai-sources');
+    assert.equal(sources.querySelectorAll('a').length,1);
+    assert.equal(sources.querySelector('a').href,'https://aluno.ceuma.br/');
+    assert.match(sources.textContent,/Documento fornecido · p\. 12/);
     await setDraft('E se já paguei?');
     enter();
     await tick();

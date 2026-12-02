@@ -114,7 +114,7 @@ test('Groq recebe autenticação, contexto recuperado e histórico recente', asy
   assert.equal(upstream.reasoning_effort,'none');
   assert.equal(upstream.temperature,0.3);
   assert.equal(upstream.stream,false);
-  assert.match(upstream.messages[1].content,/fin-01/);
+  assert.match(upstream.messages[1].content,/kb-001/);
   assert(!upstream.messages[1].content.includes('mat-01'));
   const reply = await response.json();
   assert.match(reply.answer,/Boleto/);
@@ -127,7 +127,7 @@ test('Groq recebe autenticação, contexto recuperado e histórico recente', asy
   const continued = JSON.parse(requests[1][1].body).messages;
   assert.deepEqual(continued.map(message=>message.role),['system','user']);
   const context = JSON.parse(continued[1].content);
-  assert(context.trechos.some(item=>item.id==='fin-01'));
+  assert(context.trechos.some(item=>item.id==='kb-001'));
   assert.deepEqual(context.historico.map(message=>message.role),['user','assistant']);
 });
 
